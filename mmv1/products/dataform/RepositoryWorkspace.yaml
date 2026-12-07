@@ -1,0 +1,101 @@
+# Copyright 2026 Google Inc.
+# Licensed under the Apache License, Version 2.0 (the "License");
+# you may not use this file except in compliance with the License.
+# You may obtain a copy of the License at
+#
+#     http://www.apache.org/licenses/LICENSE-2.0
+#
+# Unless required by applicable law or agreed to in writing, software
+# distributed under the License is distributed on an "AS IS" BASIS,
+# WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+# See the License for the specific language governing permissions and
+# limitations under the License.
+
+---
+name: RepositoryWorkspace
+api_resource_type_kind: Workspace
+description: A resource represents a Dataform Git workspace.
+references:
+  guides:
+    Official Documentation: https://cloud.google.com/dataform/docs/create-workspace
+  api: https://cloud.google.com/dataform/reference/rest/v1/projects.locations.repositories.workspaces
+base_url: projects/{{project}}/locations/{{region}}/repositories/{{repository}}/workspaces
+self_link: projects/{{project}}/locations/{{region}}/repositories/{{repository}}/workspaces/{{name}}
+create_url: projects/{{project}}/locations/{{region}}/repositories/{{repository}}/workspaces?workspaceId={{name}}
+immutable: true
+id_format: projects/{{project}}/locations/{{region}}/repositories/{{repository}}/workspaces/{{name}}
+import_format:
+  - projects/{{project}}/locations/{{region}}/repositories/{{repository}}/workspaces/{{name}}
+samples:
+  - name: dataform_repository_workspace_basic
+    primary_resource_id: workspace
+    resource_id_vars:
+      dataform_repository_name: dataform_repository
+      workspace_name: my_workspace
+    steps:
+      - name: dataform_repository_workspace_basic
+  - name: dataform_repository_workspace_full
+    primary_resource_id: workspace
+    resource_id_vars:
+      dataform_repository_name: dataform_repository
+      workspace_name: my_workspace
+    steps:
+      - name: dataform_repository_workspace_full
+parameters:
+  - name: region
+    type: String
+    description: A reference to the region.
+    required: true
+    url_param_only: true
+  - name: repository
+    type: String
+    description: A reference to the Dataform repository.
+    required: true
+    url_param_only: true
+properties:
+  - name: name
+    type: String
+    required: true
+    description: The workspace's name.
+    custom_flatten: templates/terraform/custom_flatten/name_from_self_link.tmpl
+  - name: disableMoves
+    type: Boolean
+    description: |
+      If set to true, workspaces will not be moved if its linked Repository is
+      moved. Instead, it will be deleted.
+  - name: createTime
+    type: Time
+    output: true
+    description: The timestamp of when the workspace was created.
+  - name: dataEncryptionState
+    type: NestedObject
+    output: true
+    description: |
+      A data encryption state of a Git repository if this Workspace is protected
+      by a KMS key.
+    properties:
+      - name: kmsKeyVersionName
+        type: String
+        output: true
+        description: |
+          The KMS key version name with which data of a resource is encrypted.
+  - name: internalMetadata
+    type: String
+    output: true
+    description: |
+      All the metadata information that is used internally to serve the resource.
+      For example: timestamps, flags, status fields, etc. The format of this
+      field is a JSON string.
+  - name: privateResourceMetadata
+    type: NestedObject
+    output: true
+    description: |
+      Metadata indicating whether this resource is user-scoped. For `Workspace`
+      resources, the `user_scoped` field is always `true`.
+    properties:
+      - name: userScoped
+        type: Boolean
+        output: true
+        description: |
+          If true, this resource is user-scoped, meaning it is either a
+          workspace or sourced from a workspace.

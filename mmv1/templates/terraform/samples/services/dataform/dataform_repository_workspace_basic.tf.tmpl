@@ -1,0 +1,11 @@
+resource "google_dataform_repository" "repository" {
+  name   = "{{index $.ResourceIdVars "dataform_repository_name"}}"
+  region = "us-central1"
+}
+
+resource "google_dataform_repository_workspace" "{{$.PrimaryResourceId}}" {
+  project    = google_dataform_repository.repository.project
+  region     = google_dataform_repository.repository.region
+  repository = google_dataform_repository.repository.name
+  name       = "{{index $.ResourceIdVars "workspace_name"}}"
+}
