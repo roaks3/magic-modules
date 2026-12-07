@@ -1,0 +1,122 @@
+# Copyright 2026 Google Inc.
+# Licensed under the Apache License, Version 2.0 (the "License");
+# you may not use this file except in compliance with the License.
+# You may obtain a copy of the License at
+#
+#     http://www.apache.org/licenses/LICENSE-2.0
+#
+# Unless required by applicable law or agreed to in writing, software
+# distributed under the License is distributed on an "AS IS" BASIS,
+# WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+# See the License for the specific language governing permissions and
+# limitations under the License.
+
+---
+name: Tag
+description: |-
+  Tags point to a version and represent an alternative name that can be used
+  to access the version.
+references:
+  guides:
+    Official Documentation: https://cloud.google.com/artifact-registry/docs/docker/manage-images
+  api: https://cloud.google.com/artifact-registry/docs/reference/rest/v1/projects.locations.repositories.packages.tags
+docs:
+base_url: projects/{{project}}/locations/{{location}}/repositories/{{repository_id}}/packages/{{package_id}}/tags
+self_link: projects/{{project}}/locations/{{location}}/repositories/{{repository_id}}/packages/{{package_id}}/tags/{{tag_id}}
+create_url: projects/{{project}}/locations/{{location}}/repositories/{{repository_id}}/packages/{{package_id}}/tags?tagId={{tag_id}}
+update_mask: true
+update_verb: PATCH
+id_format: projects/{{project}}/locations/{{location}}/repositories/{{repository_id}}/packages/{{package_id}}/tags/{{tag_id}}
+import_format:
+  - projects/{{project}}/locations/{{location}}/repositories/{{repository_id}}/packages/{{package_id}}/tags/{{tag_id}}
+timeouts:
+  insert_minutes: 20
+  update_minutes: 20
+  delete_minutes: 20
+async:
+  type: OpAsync
+  operation:
+    base_url: '{{op_id}}'
+  # The API is not async, returns result directly in body instead of an operation that needs to be polled
+  actions: [""]
+  result:
+    resource_inside_response: false
+samples:
+  - name: artifact_registry_tag_basic
+    primary_resource_id: my_tag
+    resource_id_vars:
+      repository_id: my-repository
+      tag_id: my-tag
+    vars:
+      package_id: my-image
+      version_id: sha256:0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef
+    test_vars_overrides:
+      repository_id: '"tf-test-my-repository" + randomSuffix'
+    # A tag must point to an existing version, which Terraform can't create. In
+    # tests, each step pushes a minimal image to a Docker repository that is
+    # created for the test and deleted when it finishes. The update step moves
+    # the tag to the second image.
+    steps:
+      - name: artifact_registry_tag_basic
+        test_vars_overrides:
+          version_id: 'testAccArtifactRegistryDockerImage(t, "us-central1", "tf-test-my-repository"+randomSuffix, "my-image", "v1")'
+      - name: artifact_registry_tag_update
+        test_vars_overrides:
+          version_id: 'testAccArtifactRegistryDockerImage(t, "us-central1", "tf-test-my-repository"+randomSuffix, "my-image", "v2")'
+parameters:
+  - name: location
+    type: String
+    description: |-
+      The name of the repository's location. In addition to specific regions,
+      special values for multi-region locations are `asia`, `europe`, and `us`.
+      See [here](https://cloud.google.com/artifact-registry/docs/repositories/repo-locations),
+      or use the
+      [google_artifact_registry_locations](https://registry.terraform.io/providers/hashicorp/google/latest/docs/data-sources/artifact_registry_locations)
+      data source for possible values.
+    url_param_only: true
+    required: true
+    immutable: true
+  - name: repository_id
+    type: String
+    description: |-
+      The last part of the repository name, for example:
+      "repo1".
+    url_param_only: true
+    required: true
+    immutable: true
+  - name: package_id
+    type: String
+    description: |-
+      The last part of the package name, for example:
+      "pkg1". If the package name contains slashes, they must be URL-encoded
+      as `%2F`.
+    url_param_only: true
+    required: true
+    immutable: true
+  - name: tag_id
+    type: String
+    description: |-
+      The last part of the tag name, for example:
+      "tag1". It can only contain characters in `[a-zA-Z0-9\-._~:@]`; any
+      other characters must be URL-encoded.
+    url_param_only: true
+    required: true
+    immutable: true
+properties:
+  - name: name
+    type: String
+    description: |-
+      The name of the tag, for example:
+      "projects/p1/locations/us-central1/repositories/repo1/packages/pkg1/tags/tag1".
+      If the package part contains slashes, the slashes are escaped.
+      The tag part can only have characters in `[a-zA-Z0-9\-._~:@]`, anything else
+      must be URL-encoded.
+    output: true
+  - name: version
+    type: String
+    description: |-
+      The name of the version the tag refers to, for example:
+      `projects/p1/locations/us-central1/repositories/repo1/packages/pkg1/versions/sha256:5243811`.
+      If the package or version ID parts contain slashes, the slashes are escaped.
+      The version must already exist.
+    required: true

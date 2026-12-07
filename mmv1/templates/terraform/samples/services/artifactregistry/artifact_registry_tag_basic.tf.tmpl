@@ -1,0 +1,14 @@
+data "google_artifact_registry_version" "my_image" {
+  location      = "us-central1"
+  repository_id = "{{index $.ResourceIdVars "repository_id"}}"
+  package_name  = "{{index $.Vars "package_id"}}"
+  version_name  = "{{index $.Vars "version_id"}}"
+}
+
+resource "google_artifact_registry_tag" "{{$.PrimaryResourceId}}" {
+  location      = "us-central1"
+  repository_id = "{{index $.ResourceIdVars "repository_id"}}"
+  package_id    = "{{index $.Vars "package_id"}}"
+  tag_id        = "{{index $.ResourceIdVars "tag_id"}}"
+  version       = data.google_artifact_registry_version.my_image.name
+}
