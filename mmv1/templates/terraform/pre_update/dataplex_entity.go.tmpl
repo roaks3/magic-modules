@@ -1,0 +1,23 @@
+// Updates require the current etag. The service rewrites etag in the
+// background after writes, so fetch it right before the update instead of
+// using the value in state.
+if bp, err := tpgresource.GetBillingProject(d, config); err == nil {
+	billingProject = bp
+}
+getUrl, err := tpgresource.ReplaceVars(d, config, transport_tpg.BaseUrl(Product, config)+"{{$.SelfLinkUri}}")
+if err != nil {
+	return err
+}
+resFull, err := transport_tpg.SendRequest(transport_tpg.SendRequestOptions{
+	Config:    config,
+	Method:    "GET",
+	Project:   billingProject,
+	RawURL:    getUrl,
+	UserAgent: userAgent,
+})
+if err != nil {
+	return fmt.Errorf("Error fetching etag for Entity: %s", err)
+}
+if etag, ok := resFull["etag"]; ok {
+	obj["etag"] = etag
+}

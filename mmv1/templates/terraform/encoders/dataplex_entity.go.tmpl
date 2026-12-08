@@ -1,0 +1,13 @@
+// csv and json are computed from the mime type, so after a mime_type change
+// the previous options are still in state. Only send the options block that
+// matches the configured mime type.
+if format, ok := obj["format"].(map[string]interface{}); ok {
+	mimeType, _ := format["mimeType"].(string)
+	if mimeType != "text/csv" {
+		delete(format, "csv")
+	}
+	if mimeType != "application/json" {
+		delete(format, "json")
+	}
+}
+return obj, nil

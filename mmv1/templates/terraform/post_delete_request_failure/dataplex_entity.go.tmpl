@@ -1,0 +1,8 @@
+// The service rewrites etag in the background after writes, so it can change
+// between fetching it and sending the delete. Retry with a fresh etag.
+if transport_tpg.IsGoogleApiErrorWithCode(err, 409) && strings.Contains(err.Error(), "etag") {
+	log.Printf("[DEBUG] etag for Entity %q changed during delete, retrying", d.Id())
+	time.Sleep(meta.(*transport_tpg.Config).SleepUnit)
+	return resourceDataplexEntityDelete(d, meta)
+}
+return err

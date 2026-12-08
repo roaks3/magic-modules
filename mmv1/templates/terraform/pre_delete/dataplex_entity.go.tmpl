@@ -1,0 +1,22 @@
+// Deletes require the current etag, which the service rewrites in the
+// background after writes, so fetch it instead of using the value in state.
+getUrl, err := tpgresource.ReplaceVars(d, config, transport_tpg.BaseUrl(Product, config)+"{{$.SelfLinkUri}}")
+if err != nil {
+	return err
+}
+resFull, err := transport_tpg.SendRequest(transport_tpg.SendRequestOptions{
+	Config:    config,
+	Method:    "GET",
+	Project:   billingProject,
+	RawURL:    getUrl,
+	UserAgent: userAgent,
+})
+if err != nil {
+	return transport_tpg.HandleNotFoundError(err, d, fmt.Sprintf("DataplexEntity %q", d.Id()))
+}
+if etag, ok := resFull["etag"].(string); ok && etag != "" {
+	url, err = transport_tpg.AddQueryParams(url, map[string]string{"etag": etag})
+	if err != nil {
+		return err
+	}
+}

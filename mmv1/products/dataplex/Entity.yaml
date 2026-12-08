@@ -1,0 +1,496 @@
+# Copyright 2026 Google Inc.
+# Licensed under the Apache License, Version 2.0 (the "License");
+# you may not use this file except in compliance with the License.
+# You may obtain a copy of the License at
+#
+#     http://www.apache.org/licenses/LICENSE-2.0
+#
+# Unless required by applicable law or agreed to in writing, software
+# distributed under the License is distributed on an "AS IS" BASIS,
+# WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+# See the License for the specific language governing permissions and
+# limitations under the License.
+
+---
+name: Entity
+description: |
+  Represents tables and fileset metadata contained within a Dataplex zone.
+references:
+  guides:
+    Official Documentation: https://cloud.google.com/dataplex/docs
+  api: https://cloud.google.com/dataplex/docs/reference/rest/v1/projects.locations.lakes.zones.entities
+base_url: projects/{{project}}/locations/{{location}}/lakes/{{lake}}/zones/{{dataplex_zone}}/entities
+self_link: projects/{{project}}/locations/{{location}}/lakes/{{lake}}/zones/{{dataplex_zone}}/entities/{{entity_id}}
+read_query_params: ?view=FULL
+update_verb: PUT
+import_format:
+  - projects/{{project}}/locations/{{location}}/lakes/{{lake}}/zones/{{dataplex_zone}}/entities/{{entity_id}}
+custom_code:
+  encoder: templates/terraform/encoders/dataplex_entity.go.tmpl
+  pre_update: templates/terraform/pre_update/dataplex_entity.go.tmpl
+  post_update_request_failure: templates/terraform/post_update_request_failure/dataplex_entity.go.tmpl
+  pre_delete: templates/terraform/pre_delete/dataplex_entity.go.tmpl
+  post_delete_request_failure: templates/terraform/post_delete_request_failure/dataplex_entity.go.tmpl
+samples:
+  - name: dataplex_entity_basic
+    primary_resource_id: example
+    resource_id_vars:
+      bucket_name: dataplex-entity-basic
+      lake_name: entity-basic-lake
+      zone_name: entity-basic-zone
+      asset_name: entity-basic-asset
+      entity_id: entity_basic
+    test_env_vars:
+      project_name: PROJECT_NAME
+    # The service updates these asynchronously after writes.
+    ignore_read_extra:
+      - catalog_entry
+      - compatibility
+      - etag
+      - update_time
+    steps:
+      - name: dataplex_entity_basic
+  - name: dataplex_entity_full
+    primary_resource_id: example
+    resource_id_vars:
+      bucket_name: dataplex-entity-full
+      lake_name: entity-full-lake
+      zone_name: entity-full-zone
+      asset_name: entity-full-asset
+      entity_id: entity_full
+    test_env_vars:
+      project_name: PROJECT_NAME
+    # The service updates these asynchronously after writes.
+    ignore_read_extra:
+      - catalog_entry
+      - compatibility
+      - etag
+      - update_time
+    steps:
+      - name: dataplex_entity_full
+        vars:
+          display_name: Sales events
+          description: Daily sales events exported as CSV
+          data_path_pattern: 'gs://${google_storage_bucket.bucket.name}/data/**/*.csv'
+          compression_format: GZIP
+          csv_encoding: US-ASCII
+          csv_header_rows: 1
+          csv_delimiter: ';'
+          csv_quote: "'"
+          user_managed: true
+          partition_style: HIVE_COMPATIBLE
+          field_description: Event identifier
+          nested_field_type: STRING
+      - name: dataplex_entity_full
+        vars:
+          display_name: Sales events (updated)
+          description: Updated description
+          data_path_pattern: 'gs://${google_storage_bucket.bucket.name}/data/*.csv'
+          compression_format: BZIP2
+          csv_encoding: ISO-8859-1
+          csv_header_rows: 0
+          csv_delimiter: '|'
+          csv_quote: '\"'
+          user_managed: false
+          partition_style: null
+          field_description: Updated event identifier
+          nested_field_type: INT64
+      - name: dataplex_entity_full
+        vars:
+          display_name: null
+          description: null
+          data_path_pattern: null
+          compression_format: null
+          csv_encoding: null
+          csv_header_rows: null
+          csv_delimiter: null
+          csv_quote: null
+          user_managed: true
+          partition_style: HIVE_COMPATIBLE
+          field_description: null
+          nested_field_type: INT64
+      - name: dataplex_entity_full_iceberg
+        vars:
+          metadata_location: 'gs://${google_storage_bucket.bucket.name}/data/metadata/v1.metadata.json'
+      - name: dataplex_entity_full_iceberg
+        vars:
+          metadata_location: 'gs://${google_storage_bucket.bucket.name}/data/metadata/v2.metadata.json'
+      - name: dataplex_entity_full_json
+        vars:
+          json_encoding: US-ASCII
+      - name: dataplex_entity_full_json
+        vars:
+          json_encoding: ISO-8859-1
+      - name: dataplex_entity_full_json
+        vars:
+          json_encoding: null
+parameters:
+  - name: location
+    type: String
+    description: |
+      The location for the entity.
+    url_param_only: true
+    required: true
+    immutable: true
+  - name: lake
+    type: String
+    description: |
+      The lake for the entity.
+    url_param_only: true
+    required: true
+    immutable: true
+  - name: dataplexZone
+    type: String
+    description: |
+      The Dataplex zone for the entity.
+    url_param_only: true
+    required: true
+    immutable: true
+properties:
+  - name: name
+    type: String
+    description: |
+      The resource name of the entity, of the form:
+      `projects/{project_number}/locations/{location_id}/lakes/{lake_id}/zones/{zone_id}/entities/{id}`.
+    output: true
+  - name: displayName
+    type: String
+    description: |
+      Display name must be shorter than or equal to 63 characters.
+  - name: description
+    type: String
+    description: |
+      User friendly longer description text. Must be shorter than or equal to 1024 characters.
+  - name: createTime
+    type: Time
+    description: |
+      The time when the entity was created.
+    output: true
+  - name: updateTime
+    type: Time
+    description: |
+      The time when the entity was last updated.
+    output: true
+  - name: entityId
+    api_name: id
+    type: String
+    description: |
+      A user-provided entity ID. It will be used as the published table name.
+      The ID must contain only letters (a-z, A-Z), numbers (0-9), and
+      underscores, and consist of 256 or fewer characters.
+    required: true
+    immutable: true
+  - name: etag
+    type: String
+    description: |
+      The etag associated with the entity, which can be retrieved with a
+      GetEntity request.
+    output: true
+  - name: type
+    type: Enum
+    description: |
+      The type of entity.
+    enum_values:
+      - 'TABLE'
+      - 'FILESET'
+    required: true
+    immutable: true
+  - name: asset
+    type: String
+    description: |
+      The ID of the asset associated with the storage location containing the
+      entity data. The entity must be within the same zone with the asset.
+    required: true
+    immutable: true
+  - name: dataPath
+    type: String
+    description: |
+      The storage path of the entity data.
+      For Cloud Storage data, this is the fully-qualified path to the entity,
+      such as `gs://bucket/path/to/data`. For BigQuery data, this is the name of
+      the table resource, such as
+      `projects/project_id/datasets/dataset_id/tables/table_id`.
+    required: true
+    immutable: true
+  - name: dataPathPattern
+    type: String
+    description: |
+      The set of items within the data path constituting the data in the entity,
+      represented as a glob path.
+      Example: `gs://bucket/path/to/data/**/*.csv`.
+  - name: catalogEntry
+    type: String
+    description: |
+      The name of the associated Data Catalog entry.
+    output: true
+  - name: system
+    type: Enum
+    description: |
+      Identifies the storage system of the entity data.
+      Note: Creating or deleting BigQuery entities is not supported via the API.
+    enum_values:
+      - 'CLOUD_STORAGE'
+      - 'BIGQUERY'
+    required: true
+    immutable: true
+  - name: format
+    type: NestedObject
+    description: |
+      Identifies the storage format of the entity data.
+      It does not apply to entities with data stored in BigQuery.
+    required: true
+    properties:
+      - name: format
+        type: String
+        description: |
+          The data format associated with the stored data, which represents
+          content type values. The value is inferred from mime type.
+        output: true
+      - name: compressionFormat
+        type: Enum
+        description: |
+          The compression type associated with the stored data.
+          If unspecified, the data is uncompressed.
+        enum_values:
+          - 'GZIP'
+          - 'BZIP2'
+      - name: mimeType
+        type: String
+        description: |
+          The mime type descriptor for the data. Must match the pattern
+          `{type}/{subtype}`. Supported values include `application/x-parquet`,
+          `application/x-avro`, `application/x-orc`, `application/x-tfrecord`,
+          `application/x-parquet+iceberg`, `application/x-avro+iceberg`,
+          `application/x-orc+iceberg`, `application/json`, `text/csv`,
+          `image/{subtype}`, `video/{subtype}`, `audio/{subtype}`, and
+          `text/{subtype}`.
+        required: true
+      - name: csv
+        type: NestedObject
+        description: |
+          Additional information about CSV formatted data.
+        default_from_api: true
+        conflicts:
+          - format.0.json
+          - format.0.iceberg
+        properties:
+          - name: encoding
+            type: String
+            description: |
+              The character encoding of the data. Accepts `US-ASCII`, `UTF-8`, and
+              `ISO-8859-1`. Defaults to `UTF-8` if unspecified.
+            default_value: 'UTF-8'
+          - name: headerRows
+            type: Integer
+            description: |
+              The number of rows to interpret as header rows that should be skipped
+              when reading data rows. Defaults to 0.
+          - name: delimiter
+            type: String
+            description: |
+              The delimiter used to separate values. Defaults to `,`.
+            default_value: ','
+          - name: quote
+            type: String
+            description: |
+              The character used to quote column values. Accepts `"`
+              (double quotation mark) or `'` (single quotation mark). Defaults to
+              `"` (double quotation mark) if unspecified.
+            default_value: '\"'
+      - name: json
+        type: NestedObject
+        description: |
+          Additional information about JSON formatted data.
+        default_from_api: true
+        conflicts:
+          - format.0.csv
+          - format.0.iceberg
+        properties:
+          - name: encoding
+            type: String
+            description: |
+              The character encoding of the data. Accepts `US-ASCII`, `UTF-8` and
+              `ISO-8859-1`. Defaults to `UTF-8` if not specified.
+            default_value: 'UTF-8'
+      - name: iceberg
+        type: NestedObject
+        description: |
+          Additional information about Iceberg tables.
+        conflicts:
+          - format.0.csv
+          - format.0.json
+        properties:
+          - name: metadataLocation
+            type: String
+            description: |
+              The location of where the Iceberg metadata is present; must be within
+              the table data path.
+  - name: compatibility
+    type: NestedObject
+    description: |
+      Metadata stores that the entity is compatible with.
+    output: true
+    properties:
+      - name: hiveMetastore
+        type: NestedObject
+        description: |
+          Whether this entity is compatible with Hive Metastore.
+        output: true
+        properties:
+          - name: compatible
+            type: Boolean
+            description: |
+              Whether the entity is compatible and can be represented in the metadata store.
+            output: true
+          - name: reason
+            type: String
+            description: |
+              Provides additional detail if the entity is incompatible with the metadata store.
+            output: true
+      - name: bigquery
+        type: NestedObject
+        description: |
+          Whether this entity is compatible with BigQuery.
+        output: true
+        properties:
+          - name: compatible
+            type: Boolean
+            description: |
+              Whether the entity is compatible and can be represented in the metadata store.
+            output: true
+          - name: reason
+            type: String
+            description: |
+              Provides additional detail if the entity is incompatible with the metadata store.
+            output: true
+  - name: access
+    type: NestedObject
+    description: |
+      Identifies the access mechanism to the entity. Not user settable.
+    output: true
+    properties:
+      - name: read
+        type: String
+        description: |
+          Describes the read access mechanism of the data. Not user settable.
+        output: true
+  - name: uid
+    type: String
+    description: |
+      System generated unique ID for the Entity. This ID will be different if the
+      Entity is deleted and re-created with the same name.
+    output: true
+  - name: schema
+    type: NestedObject
+    description: |
+      The description of the data structure and layout.
+    required: true
+    allow_empty_object: true
+    properties:
+      - name: userManaged
+        type: Boolean
+        description: |
+          Set to `true` if user-managed or `false` if managed by Dataplex Universal
+          Catalog.
+        required: true
+        send_empty_value: true
+      - name: fields
+        type: Array
+        description: |
+          The sequence of fields describing data in table entities.
+        item_type:
+          type: NestedObject
+          properties:
+            - name: name
+              type: String
+              description: |
+                The name of the field. Must contain only letters, numbers and
+                underscores, with a maximum length of 767 characters,
+                and must begin with a letter or underscore.
+              required: true
+            - name: description
+              type: String
+              description: |
+                User friendly field description. Must be less than or equal to 1024
+                characters.
+            - name: type
+              type: Enum
+              description: |
+                The type of field.
+              enum_values:
+                - 'BOOLEAN'
+                - 'BYTE'
+                - 'INT16'
+                - 'INT32'
+                - 'INT64'
+                - 'FLOAT'
+                - 'DOUBLE'
+                - 'DECIMAL'
+                - 'STRING'
+                - 'BINARY'
+                - 'TIMESTAMP'
+                - 'DATE'
+                - 'TIME'
+                - 'RECORD'
+                - 'NULL'
+              required: true
+            - name: mode
+              type: Enum
+              description: |
+                Additional field semantics.
+              enum_values:
+                - 'REQUIRED'
+                - 'NULLABLE'
+                - 'REPEATED'
+              required: true
+            - name: fields
+              type: JsonValue
+              description: |
+                Any nested fields for complex `RECORD` types, encoded as a JSON array of
+                SchemaField objects.
+      - name: partitionFields
+        type: Array
+        description: |
+          The sequence of fields describing the partition structure in entities.
+          If this field is empty, there are no partitions within the data.
+          Partition fields are immutable.
+        immutable: true
+        item_type:
+          type: NestedObject
+          properties:
+            - name: name
+              type: String
+              description: |
+                Partition field name must consist of letters, numbers, and underscores
+                only, with a maximum length of 256 characters,
+                and must begin with a letter or underscore.
+              required: true
+              immutable: true
+            - name: type
+              type: Enum
+              description: |
+                The type of field.
+              enum_values:
+                - 'BOOLEAN'
+                - 'BYTE'
+                - 'INT16'
+                - 'INT32'
+                - 'INT64'
+                - 'FLOAT'
+                - 'DOUBLE'
+                - 'DECIMAL'
+                - 'STRING'
+                - 'BINARY'
+                - 'TIMESTAMP'
+                - 'DATE'
+                - 'TIME'
+                - 'RECORD'
+                - 'NULL'
+              required: true
+              immutable: true
+      - name: partitionStyle
+        type: Enum
+        description: |
+          The structure of paths containing partition data within the entity.
+        enum_values:
+          - 'HIVE_COMPATIBLE'

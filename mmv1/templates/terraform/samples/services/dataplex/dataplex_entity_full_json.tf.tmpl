@@ -1,0 +1,74 @@
+resource "google_storage_bucket" "bucket" {
+  name                        = "{{index $.ResourceIdVars "bucket_name"}}"
+  location                    = "us-central1"
+  uniform_bucket_level_access = true
+  force_destroy               = true
+  lifecycle {
+    ignore_changes = [
+      labels
+    ]
+  }
+}
+
+resource "google_dataplex_lake" "lake" {
+  name     = "{{index $.ResourceIdVars "lake_name"}}"
+  location = "us-central1"
+}
+
+resource "google_dataplex_zone" "zone" {
+  name     = "{{index $.ResourceIdVars "zone_name"}}"
+  location = "us-central1"
+  lake     = google_dataplex_lake.lake.name
+  type     = "RAW"
+
+  discovery_spec {
+    enabled = false
+  }
+
+  resource_spec {
+    location_type = "SINGLE_REGION"
+  }
+}
+
+resource "google_dataplex_asset" "asset" {
+  name          = "{{index $.ResourceIdVars "asset_name"}}"
+  location      = "us-central1"
+  lake          = google_dataplex_lake.lake.name
+  dataplex_zone = google_dataplex_zone.zone.name
+
+  discovery_spec {
+    enabled = false
+  }
+
+  resource_spec {
+    name = "projects/{{index $.TestEnvVars "project_name"}}/buckets/${google_storage_bucket.bucket.name}"
+    type = "STORAGE_BUCKET"
+  }
+}
+
+resource "google_dataplex_entity" "{{$.PrimaryResourceId}}" {
+  location      = "us-central1"
+  lake          = google_dataplex_lake.lake.name
+  dataplex_zone = google_dataplex_zone.zone.name
+  entity_id     = "{{index $.ResourceIdVars "entity_id"}}"
+  type          = "TABLE"
+  asset         = google_dataplex_asset.asset.name
+  data_path     = "gs://${google_storage_bucket.bucket.name}/data"
+  system        = "CLOUD_STORAGE"
+
+  format {
+    mime_type = "application/json"
+    json {
+      encoding = "{{index $.Vars "json_encoding"}}"
+    }
+  }
+
+  schema {
+    user_managed = true
+
+    partition_fields {
+      name = "dt"
+      type = "STRING"
+    }
+  }
+}

@@ -1,0 +1,102 @@
+resource "google_storage_bucket" "bucket" {
+  name                        = "{{index $.ResourceIdVars "bucket_name"}}"
+  location                    = "us-central1"
+  uniform_bucket_level_access = true
+  force_destroy               = true
+  lifecycle {
+    ignore_changes = [
+      labels
+    ]
+  }
+}
+
+resource "google_dataplex_lake" "lake" {
+  name     = "{{index $.ResourceIdVars "lake_name"}}"
+  location = "us-central1"
+}
+
+resource "google_dataplex_zone" "zone" {
+  name     = "{{index $.ResourceIdVars "zone_name"}}"
+  location = "us-central1"
+  lake     = google_dataplex_lake.lake.name
+  type     = "RAW"
+
+  discovery_spec {
+    enabled = false
+  }
+
+  resource_spec {
+    location_type = "SINGLE_REGION"
+  }
+}
+
+resource "google_dataplex_asset" "asset" {
+  name          = "{{index $.ResourceIdVars "asset_name"}}"
+  location      = "us-central1"
+  lake          = google_dataplex_lake.lake.name
+  dataplex_zone = google_dataplex_zone.zone.name
+
+  discovery_spec {
+    enabled = false
+  }
+
+  resource_spec {
+    name = "projects/{{index $.TestEnvVars "project_name"}}/buckets/${google_storage_bucket.bucket.name}"
+    type = "STORAGE_BUCKET"
+  }
+}
+
+resource "google_dataplex_entity" "{{$.PrimaryResourceId}}" {
+  location          = "us-central1"
+  lake              = google_dataplex_lake.lake.name
+  dataplex_zone     = google_dataplex_zone.zone.name
+  entity_id         = "{{index $.ResourceIdVars "entity_id"}}"
+  display_name      = "{{index $.Vars "display_name"}}"
+  description       = "{{index $.Vars "description"}}"
+  type              = "TABLE"
+  asset             = google_dataplex_asset.asset.name
+  data_path         = "gs://${google_storage_bucket.bucket.name}/data"
+  data_path_pattern = "{{index $.Vars "data_path_pattern"}}"
+  system            = "CLOUD_STORAGE"
+
+  format {
+    mime_type          = "text/csv"
+    compression_format = "{{index $.Vars "compression_format"}}"
+    csv {
+      encoding    = "{{index $.Vars "csv_encoding"}}"
+      header_rows = {{index $.Vars "csv_header_rows"}}
+      delimiter   = "{{index $.Vars "csv_delimiter"}}"
+      quote       = "{{index $.Vars "csv_quote"}}"
+    }
+  }
+
+  schema {
+    user_managed    = {{index $.Vars "user_managed"}}
+    partition_style = "{{index $.Vars "partition_style"}}"
+
+    fields {
+      name        = "event_id"
+      description = "{{index $.Vars "field_description"}}"
+      type        = "STRING"
+      mode        = "REQUIRED"
+    }
+
+    fields {
+      name = "details"
+      type = "RECORD"
+      mode = "NULLABLE"
+      fields = jsonencode([
+        {
+          name = "amount"
+          type = "{{index $.Vars "nested_field_type"}}"
+          mode = "NULLABLE"
+        }
+      ])
+    }
+
+    partition_fields {
+      name = "dt"
+      type = "STRING"
+    }
+  }
+}
