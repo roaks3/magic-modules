@@ -1,0 +1,7 @@
+	if name, ok := res["name"].(string); ok {
+		if _, partitionId, found := strings.Cut(name, "/partitions/"); found && partitionId != "" {
+			if err := d.Set("partition_id", partitionId); err != nil {
+				return fmt.Errorf("Error setting partition_id: %s", err)
+			}
+		}
+	}

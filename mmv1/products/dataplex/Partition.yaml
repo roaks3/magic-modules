@@ -1,0 +1,138 @@
+# Copyright 2026 Google Inc.
+# Licensed under the Apache License, Version 2.0 (the "License");
+# you may not use this file except in compliance with the License.
+# You may obtain a copy of the License at
+#
+#     http://www.apache.org/licenses/LICENSE-2.0
+#
+# Unless required by applicable law or agreed to in writing, software
+# distributed under the License is distributed on an "AS IS" BASIS,
+# WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+# See the License for the specific language governing permissions and
+# limitations under the License.
+
+---
+name: Partition
+description: |
+  Represents partition metadata contained within entity instances.
+references:
+  guides:
+    Official Documentation: https://cloud.google.com/dataplex/docs
+  api: https://cloud.google.com/dataplex/docs/reference/rest/v1/projects.locations.lakes.zones.entities.partitions
+base_url: projects/{{project}}/locations/{{location}}/lakes/{{lake}}/zones/{{dataplex_zone}}/entities/{{entity}}/partitions
+self_link: projects/{{project}}/locations/{{location}}/lakes/{{lake}}/zones/{{dataplex_zone}}/entities/{{entity}}/partitions/{{partition_id}}
+create_url: projects/{{project}}/locations/{{location}}/lakes/{{lake}}/zones/{{dataplex_zone}}/entities/{{entity}}/partitions
+id_format: projects/{{project}}/locations/{{location}}/lakes/{{lake}}/zones/{{dataplex_zone}}/entities/{{entity}}/partitions/{{partition_id}}
+immutable: true
+import_format:
+  - projects/{{project}}/locations/{{location}}/lakes/{{lake}}/zones/{{dataplex_zone}}/entities/{{entity}}/partitions/{{%partition_id}}
+timeouts:
+  insert_minutes: 5
+  delete_minutes: 5
+custom_code:
+  post_create: templates/terraform/post_create/dataplex_partition.go.tmpl
+  post_read: templates/terraform/post_read/dataplex_partition.go.tmpl
+samples:
+  - name: dataplex_partition_basic
+    primary_resource_id: basic
+    steps:
+      - name: dataplex_partition_basic
+        resource_id_vars:
+          country: us
+          state: ca
+        vars:
+          lake: example-lake
+          dataplex_zone: example-zone
+          entity: example_entity
+          bucket: example-bucket
+        test_vars_overrides:
+          lake: BootstrapDataplexPartitionLake(t)
+          dataplex_zone: BootstrapDataplexPartitionZone(t)
+          entity: BootstrapDataplexPartitionEntity(t)
+          bucket: BootstrapDataplexPartitionBucket(t)
+  - name: dataplex_partition_special_chars
+    primary_resource_id: special_chars
+    exclude_basic_doc: true
+    steps:
+      - name: dataplex_partition_special_chars
+        resource_id_vars:
+          dir: special
+        vars:
+          lake: example-lake
+          dataplex_zone: example-zone
+          entity: example_entity
+          bucket: example-bucket
+          country: US:CA
+          state: CA Sunnyvale
+        test_vars_overrides:
+          lake: BootstrapDataplexPartitionLake(t)
+          dataplex_zone: BootstrapDataplexPartitionZone(t)
+          entity: BootstrapDataplexPartitionEntity(t)
+          bucket: BootstrapDataplexPartitionBucket(t)
+          country: '"US:CA-" + randomSuffix'
+          state: '"CA Sunnyvale-" + randomSuffix'
+parameters:
+  - name: location
+    type: String
+    description: |
+      The location where the partition will be created.
+    url_param_only: true
+    required: true
+    immutable: true
+  - name: lake
+    type: String
+    description: |
+      The lake in which the partition will be created.
+    url_param_only: true
+    required: true
+    immutable: true
+  - name: dataplexZone
+    type: String
+    description: |
+      The zone in which the partition will be created.
+    url_param_only: true
+    required: true
+    immutable: true
+  - name: entity
+    type: String
+    description: |
+      The entity in which the partition will be created.
+    url_param_only: true
+    required: true
+    immutable: true
+  - name: partitionId
+    type: String
+    description: |
+      The double URL-encoded partition value path assigned by the server,
+      consisting of an ordered sequence of partition values separated by `/`.
+    url_param_only: true
+    immutable: true
+    output: true
+properties:
+  - name: name
+    type: String
+    description: |
+      The resource name of the partition, of the form:
+      `projects/{project_number}/locations/{location_id}/lakes/{lake_id}/zones/{zone_id}/entities/{entity_id}/partitions/{partition_value_path}`.
+      The `{partition_value_path}` segment consists of an ordered sequence of
+      partition values separated by `/`, with each value double URL-encoded.
+    output: true
+  - name: values
+    type: Array
+    description: |
+      The set of values representing the partition, which correspond to the
+      partition schema defined in the parent entity.
+    required: true
+    immutable: true
+    item_type:
+      type: String
+  - name: dataLocation
+    api_name: location
+    type: String
+    description: |
+      The location of the entity data within the partition, for example,
+      `gs://bucket/path/to/entity/key1=value1/key2=value2` for Cloud Storage
+      data, or `projects/<project_id>/datasets/<dataset_id>/tables/<table_id>`
+      for BigQuery data.
+    required: true
+    immutable: true

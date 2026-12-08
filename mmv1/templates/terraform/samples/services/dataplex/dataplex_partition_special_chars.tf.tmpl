@@ -1,0 +1,8 @@
+resource "google_dataplex_partition" "{{$.PrimaryResourceId}}" {
+  location      = "us-central1"
+  lake          = "{{index $.Vars "lake"}}"
+  dataplex_zone = "{{index $.Vars "dataplex_zone"}}"
+  entity        = "{{index $.Vars "entity"}}"
+  values        = ["{{index $.Vars "country"}}", "{{index $.Vars "state"}}"]
+  data_location = "gs://{{index $.Vars "bucket"}}/table/{{index $.ResourceIdVars "dir"}}"
+}

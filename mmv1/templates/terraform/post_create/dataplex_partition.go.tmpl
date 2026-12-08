@@ -1,0 +1,17 @@
+	if name, ok := res["name"].(string); ok {
+		if _, partitionId, found := strings.Cut(name, "/partitions/"); found && partitionId != "" {
+			if err := d.Set("partition_id", partitionId); err != nil {
+				return fmt.Errorf("Error setting partition_id: %s", err)
+			}
+		} else {
+			return fmt.Errorf("Error parsing partition_id from response name %q", name)
+		}
+	} else {
+		return fmt.Errorf("Error reading partition name from create response")
+	}
+
+	id, err = tpgresource.ReplaceVars(d, config, "projects/{{"{{"}}project{{"}}"}}/locations/{{"{{"}}location{{"}}"}}/lakes/{{"{{"}}lake{{"}}"}}/zones/{{"{{"}}dataplex_zone{{"}}"}}/entities/{{"{{"}}entity{{"}}"}}/partitions/{{"{{"}}partition_id{{"}}"}}")
+	if err != nil {
+		return fmt.Errorf("Error constructing id: %s", err)
+	}
+	d.SetId(id)
