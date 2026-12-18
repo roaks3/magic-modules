@@ -4,6 +4,7 @@ import (
 	"testing"
 
 	"github.com/hashicorp/terraform-plugin-testing/helper/resource"
+	"github.com/hashicorp/terraform-plugin-testing/plancheck"
 	"github.com/hashicorp/terraform-provider-google/google/acctest"
 	"github.com/hashicorp/terraform-provider-google/google/envvar"
 	_ "github.com/hashicorp/terraform-provider-google/google/services/resourcemanager"
@@ -13,9 +14,18 @@ import (
 func TestAccSecurityCenterV2FolderMuteConfig_update(t *testing.T) {
 	t.Parallel()
 
+	orgID := envvar.GetTestOrgFromEnv(t)
+	randomSuffix := acctest.RandString(t, 10)
+
 	context := map[string]interface{}{
-		"org_id":        envvar.GetTestOrgFromEnv(t),
-		"random_suffix": acctest.RandString(t, 10),
+		"org_id":        orgID,
+		"random_suffix": randomSuffix,
+		"expiry_time":   "2215-02-04T15:01:23Z",
+	}
+	contextUnset := map[string]interface{}{
+		"org_id":        orgID,
+		"random_suffix": randomSuffix,
+		"expiry_time":   nil,
 	}
 
 	acctest.VcrTest(t, resource.TestCase{
@@ -39,6 +49,27 @@ func TestAccSecurityCenterV2FolderMuteConfig_update(t *testing.T) {
 			},
 			{
 				Config: testAccSecurityCenterV2FolderMuteConfig_update(context),
+				ConfigPlanChecks: resource.ConfigPlanChecks{
+					PreApply: []plancheck.PlanCheck{
+						plancheck.ExpectResourceAction("google_scc_v2_folder_mute_config.default", plancheck.ResourceActionUpdate),
+					},
+				},
+			},
+			{
+				ResourceName:      "google_scc_v2_folder_mute_config.default",
+				ImportState:       true,
+				ImportStateVerify: true,
+				ImportStateVerifyIgnore: []string{
+					"folder", "location", "mute_config_id",
+				},
+			},
+			{
+				Config: testAccSecurityCenterV2FolderMuteConfig_update(contextUnset),
+				ConfigPlanChecks: resource.ConfigPlanChecks{
+					PreApply: []plancheck.PlanCheck{
+						plancheck.ExpectResourceAction("google_scc_v2_folder_mute_config.default", plancheck.ResourceActionUpdate),
+					},
+				},
 			},
 			{
 				ResourceName:      "google_scc_v2_folder_mute_config.default",
@@ -71,7 +102,8 @@ resource "google_scc_v2_folder_mute_config" "default" {
   location       = "global"
   description    = "A test folder mute config"
   filter         = "severity = \"HIGH\""
-  type           = "STATIC"
+  type           = "DYNAMIC"
+  expiry_time    = "2215-02-03T15:01:23Z"
 
   depends_on = [time_sleep.wait_1_minute]
 }
@@ -93,7 +125,8 @@ resource "google_scc_v2_folder_mute_config" "default" {
   location       = "global"
   description    = "An updated test folder mute config"
   filter         = "severity = \"HIGH\""
-  type           = "STATIC"
+  type           = "DYNAMIC"
+  expiry_time    = "%{expiry_time}"
 }
 `, context)
 }
