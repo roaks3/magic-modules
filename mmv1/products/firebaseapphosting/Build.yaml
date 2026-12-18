@@ -90,6 +90,9 @@ samples:
           build_id_mem: opt-mem
           build_id_env: opt-env
           build_id_secret: opt-sec
+          build_id_archive: opt-arch
+          build_id_signed: opt-signed
+          bucket_name: opt-archive
           secret_id: opt-build-secret
           service_act_id: firebase-app-hosting-compute
         test_env_vars:
@@ -409,6 +412,7 @@ properties:
         exactly_one_of:
           - source.0.container
           - source.0.codebase
+          - source.0.archive
         description: |-
           The URI of an Artifact Registry
           [container
@@ -424,6 +428,7 @@ properties:
         exactly_one_of:
           - source.0.container
           - source.0.codebase
+          - source.0.archive
         description: |-
           A codebase source, representing the state of the codebase
           that the build will be created at.
@@ -433,6 +438,15 @@ properties:
             description: |-
               The human-friendly name to use for this Codebase when displaying a build.
               We use the first eight characters of the SHA-1 hash for GitHub.com.
+            output: true
+          - name: repository
+            type: String
+            description: |-
+              The resource name for the Developer Connect
+              [`gitRepositoryLink`](https://cloud.google.com/developer-connect/docs/api/reference/rest/v1/projects.locations.connections.gitRepositoryLinks)
+              used for this build, in the format:
+
+              `projects/{project}/locations/{location}/connections/{connection}/gitRepositoryLinks/{repositoryLink}`
             output: true
           - name: hash
             type: String
@@ -480,6 +494,41 @@ properties:
           - name: commit
             type: String
             description: The commit in the codebase to build from.
+      - name: archive
+        type: NestedObject
+        exactly_one_of:
+          - source.0.container
+          - source.0.codebase
+          - source.0.archive
+        description: |-
+          The URI of a storage archive or a signed URL to use as the build source.
+        properties:
+          - name: userStorageUri
+            type: String
+            exactly_one_of:
+              - source.0.archive.0.user_storage_uri
+              - source.0.archive.0.external_signed_uri
+            description: |-
+              URI to an archive in Cloud Storage. The object must be a zipped (.zip)
+              or gzipped archive file (.tar.gz) containing source to deploy.
+          - name: externalSignedUri
+            type: String
+            exactly_one_of:
+              - source.0.archive.0.user_storage_uri
+              - source.0.archive.0.external_signed_uri
+            description: |-
+              Signed URL to an archive in a storage bucket.
+          - name: rootDirectory
+            type: String
+            default_from_api: true
+            description: |-
+              The directory relative to the root of the
+              archive to use as the root for the deployed web app.
+              Defaults to use the root of the repository if not provided.
+              If deploying a
+              [monorepo](https://firebase.google.com/docs/app-hosting/monorepos), this
+              should be the directory that contains the `package.json` or
+              `apphosting.yaml` file.
   - name: error
     type: NestedObject
     output: true

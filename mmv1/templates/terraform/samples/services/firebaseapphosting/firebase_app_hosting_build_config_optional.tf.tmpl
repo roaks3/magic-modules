@@ -89,6 +89,57 @@ resource "google_firebase_app_hosting_build" "env_secret_only" {
   ]
 }
 
+resource "google_firebase_app_hosting_build" "archive_storage" {
+  project  = google_firebase_app_hosting_backend.example.project
+  location = google_firebase_app_hosting_backend.example.location
+  backend  = google_firebase_app_hosting_backend.example.backend_id
+  build_id = "{{index $.ResourceIdVars "build_id_archive"}}"
+
+  source {
+    archive {
+      user_storage_uri = "gs://${google_storage_bucket_object.archive.bucket}/${google_storage_bucket_object.archive.name}"
+      root_directory   = "/app"
+    }
+  }
+
+  depends_on = [
+    google_firebase_app_hosting_build.env_secret_only,
+  ]
+}
+
+resource "google_firebase_app_hosting_build" "archive_signed_url" {
+  project  = google_firebase_app_hosting_backend.example.project
+  location = google_firebase_app_hosting_backend.example.location
+  backend  = google_firebase_app_hosting_backend.example.backend_id
+  build_id = "{{index $.ResourceIdVars "build_id_signed"}}"
+
+  source {
+    archive {
+      external_signed_uri = "https://storage.googleapis.com/${google_storage_bucket_object.archive.bucket}/${google_storage_bucket_object.archive.name}"
+    }
+  }
+
+  depends_on = [
+    google_firebase_app_hosting_build.archive_storage,
+  ]
+}
+
+resource "google_storage_bucket" "archive" {
+  project                     = "{{index $.TestEnvVars "project_id"}}"
+  name                        = "{{index $.ResourceIdVars "bucket_name"}}"
+  location                    = "US"
+  uniform_bucket_level_access = true
+  force_destroy               = true
+}
+
+# Not a real source archive: the archive builds above end in a FAILED state,
+# which is reported on the Build resource rather than as an API error.
+resource "google_storage_bucket_object" "archive" {
+  bucket  = google_storage_bucket.archive.name
+  name    = "source.zip"
+  content = "placeholder"
+}
+
 resource "google_secret_manager_secret" "secret" {
   project   = "{{index $.TestEnvVars "project_id"}}"
   secret_id = "{{index $.ResourceIdVars "secret_id"}}"
