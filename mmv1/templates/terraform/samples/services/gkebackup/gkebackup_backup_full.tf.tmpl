@@ -1,0 +1,24 @@
+resource "google_gke_backup_backup_plan" "full" {
+  name     = "{{index $.ResourceIdVars "plan_name"}}"
+  cluster  = "{{index $.ResourceIdVars "cluster"}}"
+  location = "us-east1"
+  backup_config {
+    include_volume_data = false
+    include_secrets     = false
+    selected_namespaces {
+      namespaces = ["{{index $.Vars "namespace"}}"]
+    }
+  }
+}
+
+resource "google_gke_backup_backup" "{{$.PrimaryResourceId}}" {
+  name             = "{{index $.ResourceIdVars "backup_name"}}"
+  location         = "us-east1"
+  backup_plan      = google_gke_backup_backup_plan.full.name
+  description      = "{{index $.Vars "description"}}"
+  delete_lock_days = {{index $.Vars "delete_lock_days"}}
+  retain_days      = {{index $.Vars "retain_days"}}
+  labels = {
+    env = "{{index $.Vars "env_label"}}"
+  }
+}

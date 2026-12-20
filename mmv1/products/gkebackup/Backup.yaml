@@ -1,0 +1,439 @@
+# Copyright 2026 Google Inc.
+# Licensed under the Apache License, Version 2.0 (the "License");
+# you may not use this file except in compliance with the License.
+# You may obtain a copy of the License at
+#
+#     http://www.apache.org/licenses/LICENSE-2.0
+#
+# Unless required by applicable law or agreed to in writing, software
+# distributed under the License is distributed on an "AS IS" BASIS,
+# WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+# See the License for the specific language governing permissions and
+# limitations under the License.
+
+---
+name: Backup
+description: |
+  Represents a request to perform a single point-in-time capture of
+  some portion of the state of a GKE cluster, the record of the backup
+  operation itself, and an anchor for the underlying artifacts that
+  comprise the Backup (the config backup and VolumeBackups).
+references:
+  guides:
+    Official Documentation: https://cloud.google.com/kubernetes-engine/docs/add-on/backup-for-gke
+  api: https://cloud.google.com/kubernetes-engine/docs/add-on/backup-for-gke/reference/rest/v1/projects.locations.backupPlans.backups
+docs:
+  note: |
+    Once a Backup with a non-zero `delete_lock_days` reaches the `SUCCEEDED`
+    state, it can't be deleted until `delete_lock_expire_time` has passed.
+    `delete_lock_days` and `retain_days` can only be increased after the
+    Backup is created.
+base_url: projects/{{project}}/locations/{{location}}/backupPlans/{{backup_plan}}/backups
+create_url: projects/{{project}}/locations/{{location}}/backupPlans/{{backup_plan}}/backups?backupId={{name}}
+# force=true also deletes the Backup's VolumeBackups, as gcloud does.
+delete_url: projects/{{project}}/locations/{{location}}/backupPlans/{{backup_plan}}/backups/{{name}}?force=true
+update_mask: true
+update_verb: PATCH
+timeouts:
+  insert_minutes: 20
+  update_minutes: 20
+  delete_minutes: 20
+async:
+  type: OpAsync
+  operation:
+    base_url: '{{op_id}}'
+  actions: [create, delete, update]
+  result:
+    resource_inside_response: true
+autogen_async: true
+# Backups are listed per backup plan, which the generated sweeper can't do.
+exclude_sweeper: true
+samples:
+  - name: gkebackup_backup_basic
+    primary_resource_id: basic
+    resource_id_vars:
+      plan_name: basic-plan
+      backup_name: basic-backup
+      cluster: projects/my-project-name/locations/us-east1/clusters/basic-cluster
+    test_vars_overrides:
+      cluster: container.BootstrapSharedGKECluster(t, "gkebackup")
+    # The backup keeps running after the create operation returns, so these
+    # fields can change between apply and import.
+    ignore_read_extra:
+      - cluster_metadata
+      - complete_time
+      - config_backup_size_bytes
+      - etag
+      - namespace_count
+      - pod_count
+      - resource_count
+      - satisfies_pzi
+      - satisfies_pzs
+      - size_bytes
+      - state
+      - state_reason
+      - troubleshooting_info
+      - update_time
+      - volume_count
+  - name: gkebackup_backup_full
+    primary_resource_id: full
+    resource_id_vars:
+      plan_name: full-plan
+      backup_name: full-backup
+      cluster: projects/my-project-name/locations/us-east1/clusters/full-cluster
+    vars:
+      namespace: my-app
+    test_vars_overrides:
+      cluster: container.BootstrapSharedGKECluster(t, "gkebackup")
+      # The API only enforces delete_lock_days on SUCCEEDED backups. A backup
+      # of a namespace that doesn't exist fails, so the test can still delete
+      # it after setting a delete lock.
+      namespace: '"non-existent-ns"'
+    # The backup keeps running after the create operation returns, so these
+    # fields can change between apply and import.
+    ignore_read_extra:
+      - cluster_metadata
+      - complete_time
+      - config_backup_size_bytes
+      - etag
+      - namespace_count
+      - pod_count
+      - resource_count
+      - satisfies_pzi
+      - satisfies_pzs
+      - size_bytes
+      - state
+      - state_reason
+      - troubleshooting_info
+      - update_time
+      - volume_count
+    steps:
+      - vars:
+          description: Initial backup description
+          env_label: test
+          delete_lock_days: '1'
+          retain_days: '7'
+      - vars:
+          description: Updated backup description
+          env_label: updated
+          delete_lock_days: '2'
+          retain_days: '14'
+      - name: gkebackup_backup_full_unset
+parameters:
+  - name: location
+    type: String
+    description: |
+      The region of the Backup.
+    url_param_only: true
+    required: true
+    immutable: true
+  - name: backupPlan
+    type: String
+    description: |
+      The short name of the BackupPlan within which to create the Backup.
+    url_param_only: true
+    required: true
+    immutable: true
+properties:
+  - name: name
+    type: String
+    description: |
+      The short name of the Backup.
+      This name must be between 1 and 63 characters long (inclusive), consist of
+      only lower-case ASCII letters, numbers, and dashes, start with a lower-case
+      letter, end with a lower-case letter or number, and be unique within the
+      set of Backups in this BackupPlan.
+    required: true
+    immutable: true
+    custom_flatten: templates/terraform/custom_flatten/name_from_self_link.tmpl
+    custom_expand: templates/terraform/custom_expand/shortname_to_url.go.tmpl
+  - name: uid
+    type: String
+    description: |
+      Server generated global unique identifier of UUID4 format.
+    output: true
+  - name: createTime
+    type: Time
+    description: |
+      The timestamp when this Backup resource was created.
+    output: true
+  - name: updateTime
+    type: Time
+    description: |
+      The timestamp when this Backup resource was last updated.
+    output: true
+  - name: manual
+    type: Boolean
+    description: |
+      Whether this Backup resource was created manually by a user (`true`) or
+      by a schedule in the BackupPlan (`false`).
+    output: true
+  - name: labels
+    type: KeyValueLabels
+    description: |
+      A set of custom labels supplied by the user.
+  - name: deleteLockDays
+    type: Integer
+    description: |
+      Minimum age for this Backup (in days). If this field is set to a non-zero
+      value, the Backup will be "locked" against deletion (either manual or
+      automatic deletion) for the number of days provided (measured from the
+      creation time of the Backup). Must be an integer value between 0-90
+      (inclusive).
+
+      Defaults to the parent BackupPlan's `retention_policy.backup_delete_lock_days`
+      value and may only be increased (either at creation time or in a
+      subsequent update).
+    default_from_api: true
+  - name: deleteLockExpireTime
+    type: Time
+    description: |
+      The time at which an existing delete lock will expire for this Backup
+      (calculated from `create_time` + `delete_lock_days`).
+    output: true
+  - name: retainDays
+    type: Integer
+    description: |
+      The age (in days) after which this Backup will be automatically deleted.
+      Must be an integer value >= 0:
+
+      - If 0, no automatic deletion will occur for this Backup.
+      - If not 0, this must be >= `delete_lock_days` and <= 365.
+
+      Once a Backup is created, this value may only be increased.
+      Defaults to the parent BackupPlan's `retention_policy.backup_retain_days`
+      value.
+    default_from_api: true
+  - name: retainExpireTime
+    type: Time
+    description: |
+      The time at which this Backup will be automatically deleted (calculated
+      from `create_time` + `retain_days`).
+    output: true
+  - name: encryptionKey
+    type: NestedObject
+    description: |
+      The customer managed encryption key that was used to encrypt the Backup's
+      artifacts. Inherited from the parent BackupPlan's
+      `backup_config.encryption_key` value.
+    output: true
+    properties:
+      - name: gcpKmsEncryptionKey
+        type: String
+        description: |
+          Google Cloud KMS encryption key. Format: `projects/*/locations/*/keyRings/*/cryptoKeys/*`
+        output: true
+  - name: allNamespaces
+    type: Boolean
+    description: |
+      If true, all namespaces were included in the Backup.
+    output: true
+  - name: selectedNamespaces
+    type: NestedObject
+    description: |
+      If set, the list of namespaces that were included in the Backup.
+    output: true
+    properties:
+      - name: namespaces
+        type: Array
+        description: |
+          A list of Kubernetes Namespaces.
+        output: true
+        item_type:
+          type: String
+  - name: selectedApplications
+    type: NestedObject
+    description: |
+      If set, the list of ProtectedApplications whose resources were included
+      in the Backup.
+    output: true
+    properties:
+      - name: namespacedNames
+        type: Array
+        description: |
+          A list of namespaced Kubernetes resources.
+        output: true
+        item_type:
+          type: NestedObject
+          properties:
+            - name: namespace
+              type: String
+              description: |
+                The Namespace of the Kubernetes resource.
+              output: true
+            - name: name
+              type: String
+              description: |
+                The name of the Kubernetes resource.
+              output: true
+  - name: selectedNamespaceLabels
+    type: NestedObject
+    description: |
+      If set, the list of labels whose constituent namespaces were included
+      in the Backup.
+    output: true
+    properties:
+      - name: resourceLabels
+        type: Array
+        description: |
+          A list of Kubernetes label-value pairs.
+        output: true
+        item_type:
+          type: NestedObject
+          properties:
+            - name: key
+              type: String
+              description: |
+                The key/name of the label.
+              output: true
+            - name: value
+              type: String
+              description: |
+                The value of the label.
+              output: true
+  - name: containsVolumeData
+    type: Boolean
+    description: |
+      Whether or not the Backup contains volume data. Controlled by the parent
+      BackupPlan's `backup_config.include_volume_data` value.
+    output: true
+  - name: containsSecrets
+    type: Boolean
+    description: |
+      Whether or not the Backup contains Kubernetes Secrets. Controlled by the
+      parent BackupPlan's `backup_config.include_secrets` value.
+    output: true
+  - name: clusterMetadata
+    type: NestedObject
+    description: |
+      Information about the GKE cluster from which this Backup was created.
+    output: true
+    properties:
+      - name: cluster
+        type: String
+        description: |
+          The source cluster from which this Backup was created.
+          Valid formats:
+
+          - `projects/*/locations/*/clusters/*`
+          - `projects/*/zones/*/clusters/*`
+
+          This is inherited from the parent BackupPlan's `cluster` field.
+        output: true
+      - name: k8sVersion
+        type: String
+        description: |
+          The Kubernetes server version of the source cluster.
+        output: true
+      - name: backupCrdVersions
+        type: KeyValuePairs
+        description: |
+          A list of the Backup for GKE CRD versions found in the cluster.
+        output: true
+      - name: gkeVersion
+        type: String
+        description: |
+          GKE version.
+        output: true
+      - name: anthosVersion
+        type: String
+        description: |
+          Anthos version.
+        output: true
+  - name: state
+    type: String
+    description: |
+      Current state of the Backup.
+      Possible values: `STATE_UNSPECIFIED`, `CREATING`, `IN_PROGRESS`,
+      `SUCCEEDED`, `FAILED`, `DELETING`.
+    output: true
+  - name: stateReason
+    type: String
+    description: |
+      Human-readable description of why the Backup is in the current `state`.
+      This field is only meant for human readability and should not be used
+      programmatically as this field is not guaranteed to be consistent.
+    output: true
+  - name: troubleshootingInfo
+    type: NestedObject
+    description: |
+      Information about the troubleshooting steps which will provide debugging
+      information to the end users.
+    output: true
+    properties:
+      - name: stateReasonCode
+        type: String
+        description: |
+          Unique code for each backup/restore operation failure message which
+          helps the user identify the failure.
+        output: true
+      - name: stateReasonUri
+        type: String
+        description: |
+          URL for the troubleshooting doc which will help the user fix the
+          failing backup/restore operation.
+        output: true
+  - name: completeTime
+    type: Time
+    description: |
+      Completion time of the Backup.
+    output: true
+  - name: resourceCount
+    type: Integer
+    description: |
+      The total number of Kubernetes resources included in the Backup.
+    output: true
+  - name: volumeCount
+    type: Integer
+    description: |
+      The total number of volume backups contained in the Backup.
+    output: true
+  - name: sizeBytes
+    type: String
+    description: |
+      The total size of the Backup in bytes = config backup size + sum(volume
+      backup sizes).
+    output: true
+  - name: etag
+    type: String
+    description: |
+      `etag` is used for optimistic concurrency control as a way to help
+      prevent simultaneous updates of a Backup from overwriting each other.
+    output: true
+  - name: description
+    type: String
+    description: |
+      User specified descriptive string for this Backup.
+  - name: podCount
+    type: Integer
+    description: |
+      The total number of Kubernetes Pods contained in the Backup.
+    output: true
+  - name: namespaceCount
+    type: Integer
+    description: |
+      The total number of user managed namespaces contained in the Backup.
+    output: true
+  - name: configBackupSizeBytes
+    type: String
+    description: |
+      The size of the config backup in bytes.
+    output: true
+  - name: permissiveMode
+    type: Boolean
+    description: |
+      If false, the Backup fails when Backup for GKE detects Kubernetes
+      configuration that is non-standard or requires additional setup to
+      restore. Inherited from the parent BackupPlan's
+      `backup_config.permissive_mode` value.
+    output: true
+  - name: satisfiesPzs
+    type: Boolean
+    description: |
+      Reserved for future use.
+    output: true
+  - name: satisfiesPzi
+    type: Boolean
+    description: |
+      Reserved for future use.
+    output: true
