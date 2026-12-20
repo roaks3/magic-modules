@@ -60,6 +60,7 @@ resource "google_app_engine_standard_app_version" "{{$.PrimaryResourceId}}" {
     files {
       name       = "main.py"
       source_url = "https://storage.googleapis.com/${google_storage_bucket.bucket.name}/${google_storage_bucket_object.main.name}"
+      mime_type  = "text/plain"
     }
     files {
       name       = "requirements.txt"
@@ -81,6 +82,21 @@ resource "google_app_engine_standard_app_version" "{{$.PrimaryResourceId}}" {
 
   entrypoint {
     shell = "gunicorn -b :$PORT main:app"
+  }
+
+  build_env_variables = {
+    FOO = "baz"
+  }
+
+  handlers {
+    url_regex        = "/_ah/spi/.*"
+    security_level   = "SECURE_OPTIONAL"
+    login            = "LOGIN_OPTIONAL"
+    auth_fail_action = "AUTH_FAIL_ACTION_REDIRECT"
+
+    api_endpoint {
+      script_path = "api.py"
+    }
   }
 
   error_handlers {

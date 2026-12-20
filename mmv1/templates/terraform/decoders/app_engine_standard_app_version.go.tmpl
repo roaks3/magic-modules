@@ -1,0 +1,12 @@
+// Second-generation runtimes append a default catch-all handler to the configured handlers.
+// Drop it so configured handlers match; keep it when it's the only handler (no handlers configured).
+defaultHandler := map[string]interface{}{
+	"urlRegex":      ".*",
+	"script":        map[string]interface{}{"scriptPath": "auto"},
+	"securityLevel": "SECURE_OPTIONAL",
+	"login":         "LOGIN_OPTIONAL",
+}
+if handlers, ok := res["handlers"].([]interface{}); ok && len(handlers) > 1 && reflect.DeepEqual(handlers[len(handlers)-1], defaultHandler) {
+	res["handlers"] = handlers[:len(handlers)-1]
+}
+return res, nil

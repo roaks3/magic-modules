@@ -58,6 +58,7 @@ async:
 error_retry_predicates:
   - transport_tpg.IsAppEngineRetryableError
 custom_code:
+  decoder: templates/terraform/decoders/app_engine_standard_app_version.go.tmpl
   custom_delete: templates/terraform/custom_delete/appversion_delete.go.tmpl
   test_check_destroy: templates/terraform/custom_check_destroy/appengine.go.tmpl
 samples:
@@ -176,6 +177,16 @@ properties:
     type: String
     description: |
       Full path to the Version resource in the API. Example, "v1".
+    output: true
+  - name: createTime
+    type: String
+    description: |
+      Time that this version was created.
+    output: true
+  - name: env
+    type: String
+    description: |
+      App Engine execution environment for this version.
     output: true
   - name: version_id
     type: String
@@ -314,6 +325,16 @@ properties:
                 Whether files should also be uploaded as code data. By default, files declared in static file handlers are uploaded as
                 static data and are only served to end users; they cannot be read by the application. If enabled, uploads are charged
                 against both your code and static data storage resource quotas.
+        - name: apiEndpoint
+          type: NestedObject
+          description: |
+            Uses API Endpoints to handle requests.
+          properties:
+            - name: scriptPath
+              type: String
+              description: |
+                Path to the script from the application root directory.
+              required: true
   - name: errorHandlers
     type: Array
     description: |
@@ -363,6 +384,10 @@ properties:
     description: |
       Environment variables available to the application.
     ignore_read: true
+  - name: buildEnvVariables
+    type: KeyValuePairs
+    description: |
+      Environment variables available to the build environment.
   - name: deployment
     type: NestedObject
     description: |
@@ -408,6 +433,10 @@ properties:
               description: |
                 Source URL
               required: true
+            - name: mimeType
+              type: String
+              description: |
+                The MIME type of the file. Defaults to the value from Google Cloud Storage.
   - name: entrypoint
     type: NestedObject
     description: |

@@ -77,6 +77,8 @@ samples:
     resource_id_vars:
       service_id: flex-err-service
       bucket_name: gae-bkt-flex-err
+      network_name: flex-err-net
+      subnetwork_name: flex-err-subnet
     ignore_read_extra:
       - delete_service_on_destroy
     steps:
@@ -116,6 +118,16 @@ properties:
     type: String
     description: |
       Full path to the Version resource in the API. Example, "v1".
+    output: true
+  - name: createTime
+    type: String
+    description: |
+      Time that this version was created.
+    output: true
+  - name: env
+    type: String
+    description: |
+      App Engine execution environment for this version.
     output: true
   - name: version_id
     type: String
@@ -163,7 +175,6 @@ properties:
         type: Enum
         description: |
           Prevent instances from receiving an ephemeral external IP address.
-        min_version: beta
         enum_values:
           - EXTERNAL
           - INTERNAL
@@ -395,6 +406,16 @@ properties:
                 Whether files should also be uploaded as code data. By default, files declared in static file handlers are
                 uploaded as static data and are only served to end users; they cannot be read by the application. If enabled,
                 uploads are charged against both your code and static data storage resource quotas.
+        - name: apiEndpoint
+          type: NestedObject
+          description: |
+            Uses API Endpoints to handle requests.
+          properties:
+            - name: scriptPath
+              type: String
+              description: |
+                Path to the script from the application root directory.
+              required: true
   - name: errorHandlers
     type: Array
     description: |
@@ -478,6 +499,10 @@ properties:
     type: KeyValuePairs
     description: Environment variables available to the application.  As these are not returned in the API request, Terraform will not detect any changes made outside of the Terraform config.
     ignore_read: true
+  - name: buildEnvVariables
+    type: KeyValuePairs
+    description: |
+      Environment variables available to the build environment.
   - name: defaultExpiration
     type: String
     description: |
@@ -611,6 +636,10 @@ properties:
               description: |
                 Source URL
               required: true
+            - name: mimeType
+              type: String
+              description: |
+                The MIME type of the file. Defaults to the value from Google Cloud Storage.
       - name: container
         type: NestedObject
         description: The Docker image for the container that runs the version.

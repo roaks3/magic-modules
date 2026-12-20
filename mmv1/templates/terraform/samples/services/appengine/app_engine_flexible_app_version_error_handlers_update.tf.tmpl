@@ -40,6 +40,19 @@ resource "google_storage_bucket_object" "error_timeout" {
   content = "<html><body>Timeout error</body></html>"
 }
 
+resource "google_compute_network" "network" {
+  name                    = "{{index $.ResourceIdVars "network_name"}}"
+  auto_create_subnetworks = false
+}
+
+resource "google_compute_subnetwork" "subnetwork" {
+  name                     = "{{index $.ResourceIdVars "subnetwork_name"}}"
+  region                   = "us-central1"
+  network                  = google_compute_network.network.id
+  ip_cidr_range            = "10.0.0.0/16"
+  private_ip_google_access = true
+}
+
 resource "google_app_engine_flexible_app_version" "{{$.PrimaryResourceId}}" {
   version_id = "v1"
   service    = "{{index $.ResourceIdVars "service_id"}}"
@@ -58,6 +71,7 @@ resource "google_app_engine_flexible_app_version" "{{$.PrimaryResourceId}}" {
     files {
       name       = "main.py"
       source_url = "https://storage.googleapis.com/${google_storage_bucket.bucket.name}/${google_storage_bucket_object.main.name}"
+      mime_type  = "text/plain"
     }
     files {
       name       = "requirements.txt"
@@ -91,6 +105,38 @@ resource "google_app_engine_flexible_app_version" "{{$.PrimaryResourceId}}" {
 
   manual_scaling {
     instances = 1
+  }
+
+  network {
+    name             = google_compute_network.network.name
+    subnetwork       = google_compute_subnetwork.subnetwork.name
+    instance_ip_mode = "INTERNAL"
+  }
+
+  build_env_variables = {
+    FOO = "baz"
+  }
+
+  handlers {
+    url_regex        = "/_ah/spi/.*"
+    security_level   = "SECURE_OPTIONAL"
+    login            = "LOGIN_OPTIONAL"
+    auth_fail_action = "AUTH_FAIL_ACTION_REDIRECT"
+
+    api_endpoint {
+      script_path = "api.py"
+    }
+  }
+
+  handlers {
+    url_regex        = ".*"
+    security_level   = "SECURE_OPTIONAL"
+    login            = "LOGIN_OPTIONAL"
+    auth_fail_action = "AUTH_FAIL_ACTION_REDIRECT"
+
+    script {
+      script_path = "auto"
+    }
   }
 
   error_handlers {
