@@ -690,6 +690,14 @@ func canonicalizeWorkloadNewState(c *Client, rawNew, rawDesired *Workload) (*Wor
 		rawNew.EkmProvisioningResponse = canonicalizeNewWorkloadEkmProvisioningResponse(c, rawDesired.EkmProvisioningResponse, rawNew.EkmProvisioningResponse)
 	}
 
+	if dcl.IsEmptyValueIndirect(rawNew.ResourceMonitoringEnabled) && dcl.IsEmptyValueIndirect(rawDesired.ResourceMonitoringEnabled) {
+		rawNew.ResourceMonitoringEnabled = rawDesired.ResourceMonitoringEnabled
+	} else {
+		if dcl.BoolCanonicalize(rawDesired.ResourceMonitoringEnabled, rawNew.ResourceMonitoringEnabled) {
+			rawNew.ResourceMonitoringEnabled = rawDesired.ResourceMonitoringEnabled
+		}
+	}
+
 	if dcl.IsEmptyValueIndirect(rawNew.ViolationNotificationsEnabled) && dcl.IsEmptyValueIndirect(rawDesired.ViolationNotificationsEnabled) {
 		rawNew.ViolationNotificationsEnabled = rawDesired.ViolationNotificationsEnabled
 	} else {
@@ -1229,6 +1237,18 @@ func canonicalizeWorkloadComplianceStatus(des, initial *WorkloadComplianceStatus
 	} else {
 		cDes.AcknowledgedViolationCount = des.AcknowledgedViolationCount
 	}
+	if dcl.IsZeroValue(des.ActiveResourceViolationCount) || (dcl.IsEmptyValueIndirect(des.ActiveResourceViolationCount) && dcl.IsEmptyValueIndirect(initial.ActiveResourceViolationCount)) {
+		// Desired and initial values are equivalent, so set canonical desired value to initial value.
+		cDes.ActiveResourceViolationCount = initial.ActiveResourceViolationCount
+	} else {
+		cDes.ActiveResourceViolationCount = des.ActiveResourceViolationCount
+	}
+	if dcl.IsZeroValue(des.AcknowledgedResourceViolationCount) || (dcl.IsEmptyValueIndirect(des.AcknowledgedResourceViolationCount) && dcl.IsEmptyValueIndirect(initial.AcknowledgedResourceViolationCount)) {
+		// Desired and initial values are equivalent, so set canonical desired value to initial value.
+		cDes.AcknowledgedResourceViolationCount = initial.AcknowledgedResourceViolationCount
+	} else {
+		cDes.AcknowledgedResourceViolationCount = des.AcknowledgedResourceViolationCount
+	}
 
 	return cDes
 }
@@ -1353,6 +1373,11 @@ func canonicalizeWorkloadPartnerPermissions(des, initial *WorkloadPartnerPermiss
 	} else {
 		cDes.AssuredWorkloadsMonitoring = des.AssuredWorkloadsMonitoring
 	}
+	if dcl.BoolCanonicalize(des.AccessTransparencyLogsSupportCaseViewer, initial.AccessTransparencyLogsSupportCaseViewer) || dcl.IsZeroValue(des.AccessTransparencyLogsSupportCaseViewer) {
+		cDes.AccessTransparencyLogsSupportCaseViewer = initial.AccessTransparencyLogsSupportCaseViewer
+	} else {
+		cDes.AccessTransparencyLogsSupportCaseViewer = des.AccessTransparencyLogsSupportCaseViewer
+	}
 
 	return cDes
 }
@@ -1407,6 +1432,9 @@ func canonicalizeNewWorkloadPartnerPermissions(c *Client, des, nw *WorkloadPartn
 	}
 	if dcl.BoolCanonicalize(des.AssuredWorkloadsMonitoring, nw.AssuredWorkloadsMonitoring) {
 		nw.AssuredWorkloadsMonitoring = des.AssuredWorkloadsMonitoring
+	}
+	if dcl.BoolCanonicalize(des.AccessTransparencyLogsSupportCaseViewer, nw.AccessTransparencyLogsSupportCaseViewer) {
+		nw.AccessTransparencyLogsSupportCaseViewer = des.AccessTransparencyLogsSupportCaseViewer
 	}
 
 	return nw
@@ -1858,6 +1886,13 @@ func diffWorkload(c *Client, desired, actual *Workload, opts ...dcl.ApplyOption)
 		newDiffs = append(newDiffs, ds...)
 	}
 
+	if ds, err := dcl.Diff(desired.ResourceMonitoringEnabled, actual.ResourceMonitoringEnabled, dcl.DiffInfo{OutputOnly: true, OperationSelector: dcl.RequiresRecreate()}, fn.AddNest("ResourceMonitoringEnabled")); len(ds) != 0 || err != nil {
+		if err != nil {
+			return nil, err
+		}
+		newDiffs = append(newDiffs, ds...)
+	}
+
 	if ds, err := dcl.Diff(desired.ViolationNotificationsEnabled, actual.ViolationNotificationsEnabled, dcl.DiffInfo{OperationSelector: dcl.RequiresRecreate()}, fn.AddNest("ViolationNotificationsEnabled")); len(ds) != 0 || err != nil {
 		if err != nil {
 			return nil, err
@@ -2068,6 +2103,20 @@ func compareWorkloadComplianceStatusNewStyle(d, a interface{}, fn dcl.FieldName)
 		}
 		diffs = append(diffs, ds...)
 	}
+
+	if ds, err := dcl.Diff(desired.ActiveResourceViolationCount, actual.ActiveResourceViolationCount, dcl.DiffInfo{OperationSelector: dcl.RequiresRecreate()}, fn.AddNest("ActiveResourceViolationCount")); len(ds) != 0 || err != nil {
+		if err != nil {
+			return nil, err
+		}
+		diffs = append(diffs, ds...)
+	}
+
+	if ds, err := dcl.Diff(desired.AcknowledgedResourceViolationCount, actual.AcknowledgedResourceViolationCount, dcl.DiffInfo{OperationSelector: dcl.RequiresRecreate()}, fn.AddNest("AcknowledgedResourceViolationCount")); len(ds) != 0 || err != nil {
+		if err != nil {
+			return nil, err
+		}
+		diffs = append(diffs, ds...)
+	}
 	return diffs, nil
 }
 
@@ -2106,6 +2155,13 @@ func compareWorkloadPartnerPermissionsNewStyle(d, a interface{}, fn dcl.FieldNam
 	}
 
 	if ds, err := dcl.Diff(desired.AssuredWorkloadsMonitoring, actual.AssuredWorkloadsMonitoring, dcl.DiffInfo{OperationSelector: dcl.RequiresRecreate()}, fn.AddNest("AssuredWorkloadsMonitoring")); len(ds) != 0 || err != nil {
+		if err != nil {
+			return nil, err
+		}
+		diffs = append(diffs, ds...)
+	}
+
+	if ds, err := dcl.Diff(desired.AccessTransparencyLogsSupportCaseViewer, actual.AccessTransparencyLogsSupportCaseViewer, dcl.DiffInfo{OperationSelector: dcl.RequiresRecreate()}, fn.AddNest("AccessTransparencyLogsSupportCaseViewer")); len(ds) != 0 || err != nil {
 		if err != nil {
 			return nil, err
 		}
@@ -2349,6 +2405,7 @@ func flattenWorkload(c *Client, i interface{}, res *Workload) *Workload {
 	resultRes.PartnerPermissions = flattenWorkloadPartnerPermissions(c, m["partnerPermissions"], res)
 	resultRes.WorkloadOptions = flattenWorkloadWorkloadOptions(c, m["workloadOptions"], res)
 	resultRes.EkmProvisioningResponse = flattenWorkloadEkmProvisioningResponse(c, m["ekmProvisioningResponse"], res)
+	resultRes.ResourceMonitoringEnabled = dcl.FlattenBool(m["resourceMonitoringEnabled"])
 	resultRes.ViolationNotificationsEnabled = dcl.FlattenBool(m["violationNotificationsEnabled"])
 	resultRes.Organization = dcl.FlattenString(m["organization"])
 	resultRes.Location = dcl.FlattenString(m["location"])
@@ -2927,6 +2984,12 @@ func expandWorkloadComplianceStatus(c *Client, f *WorkloadComplianceStatus, res 
 	if v := f.AcknowledgedViolationCount; v != nil {
 		m["acknowledgedViolationCount"] = v
 	}
+	if v := f.ActiveResourceViolationCount; !dcl.IsEmptyValueIndirect(v) {
+		m["activeResourceViolationCount"] = v
+	}
+	if v := f.AcknowledgedResourceViolationCount; !dcl.IsEmptyValueIndirect(v) {
+		m["acknowledgedResourceViolationCount"] = v
+	}
 
 	return m, nil
 }
@@ -2946,6 +3009,8 @@ func flattenWorkloadComplianceStatus(c *Client, i interface{}, res *Workload) *W
 	}
 	r.ActiveViolationCount = dcl.FlattenIntSlice(m["activeViolationCount"])
 	r.AcknowledgedViolationCount = dcl.FlattenIntSlice(m["acknowledgedViolationCount"])
+	r.ActiveResourceViolationCount = dcl.FlattenInteger(m["activeResourceViolationCount"])
+	r.AcknowledgedResourceViolationCount = dcl.FlattenInteger(m["acknowledgedResourceViolationCount"])
 
 	return r
 }
@@ -3048,6 +3113,9 @@ func expandWorkloadPartnerPermissions(c *Client, f *WorkloadPartnerPermissions, 
 	if v := f.AssuredWorkloadsMonitoring; !dcl.IsEmptyValueIndirect(v) {
 		m["assuredWorkloadsMonitoring"] = v
 	}
+	if v := f.AccessTransparencyLogsSupportCaseViewer; !dcl.IsEmptyValueIndirect(v) {
+		m["accessTransparencyLogsSupportCaseViewer"] = v
+	}
 
 	return m, nil
 }
@@ -3068,6 +3136,7 @@ func flattenWorkloadPartnerPermissions(c *Client, i interface{}, res *Workload) 
 	r.DataLogsViewer = dcl.FlattenBool(m["dataLogsViewer"])
 	r.ServiceAccessApprover = dcl.FlattenBool(m["serviceAccessApprover"])
 	r.AssuredWorkloadsMonitoring = dcl.FlattenBool(m["assuredWorkloadsMonitoring"])
+	r.AccessTransparencyLogsSupportCaseViewer = dcl.FlattenBool(m["accessTransparencyLogsSupportCaseViewer"])
 
 	return r
 }

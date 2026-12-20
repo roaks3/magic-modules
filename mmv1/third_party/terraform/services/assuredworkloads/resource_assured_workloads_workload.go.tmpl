@@ -198,6 +198,12 @@ func ResourceAssuredWorkloadsWorkload() *schema.Resource {
 				Description: "Output only. The resource name of the workload.",
 			},
 
+			"resource_monitoring_enabled": {
+				Type:        schema.TypeBool,
+				Computed:    true,
+				Description: "Output only. Indicates whether resource monitoring is enabled for workload or not. It is true when Resource feed is subscribed to AWM topic and AWM Service Agent Role is binded to AW Service Account for resource Assured workload.",
+			},
+
 			"resources": {
 				Type:        schema.TypeList,
 				Computed:    true,
@@ -247,6 +253,13 @@ func AssuredWorkloadsWorkloadKmsSettingsSchema() *schema.Resource {
 func AssuredWorkloadsWorkloadPartnerPermissionsSchema() *schema.Resource {
 	return &schema.Resource{
 		Schema: map[string]*schema.Schema{
+			"access_transparency_logs_support_case_viewer": {
+				Type:        schema.TypeBool,
+				Optional:    true,
+				ForceNew:    true,
+				Description: "Optional. Allow partner to view support case details for an AXT log.",
+			},
+
 			"assured_workloads_monitoring": {
 				Type:        schema.TypeBool,
 				Optional:    true,
@@ -314,11 +327,23 @@ func AssuredWorkloadsWorkloadWorkloadOptionsSchema() *schema.Resource {
 func AssuredWorkloadsWorkloadComplianceStatusSchema() *schema.Resource {
 	return &schema.Resource{
 		Schema: map[string]*schema.Schema{
+			"acknowledged_resource_violation_count": {
+				Type:        schema.TypeInt,
+				Computed:    true,
+				Description: "Number of current resource violations which are acknowledged.",
+			},
+
 			"acknowledged_violation_count": {
 				Type:        schema.TypeList,
 				Computed:    true,
 				Description: "Number of current orgPolicy violations which are acknowledged.",
 				Elem:        &schema.Schema{Type: schema.TypeInt},
+			},
+
+			"active_resource_violation_count": {
+				Type:        schema.TypeInt,
+				Computed:    true,
+				Description: "Number of current resource violations which are not acknowledged.",
 			},
 
 			"active_violation_count": {
@@ -570,6 +595,9 @@ func resourceAssuredWorkloadsWorkloadRead(d *schema.ResourceData, meta interface
 	if err = d.Set("name", res.Name); err != nil {
 		return fmt.Errorf("error setting name in state: %s", err)
 	}
+	if err = d.Set("resource_monitoring_enabled", res.ResourceMonitoringEnabled); err != nil {
+		return fmt.Errorf("error setting resource_monitoring_enabled in state: %s", err)
+	}
 	if err = d.Set("resources", flattenAssuredWorkloadsWorkloadResourcesArray(res.Resources)); err != nil {
 		return fmt.Errorf("error setting resources in state: %s", err)
 	}
@@ -774,9 +802,10 @@ func expandAssuredWorkloadsWorkloadPartnerPermissions(o interface{}) *WorkloadPa
 	}
 	obj := objArr[0].(map[string]interface{})
 	return &WorkloadPartnerPermissions{
-		AssuredWorkloadsMonitoring: dcl.Bool(obj["assured_workloads_monitoring"].(bool)),
-		DataLogsViewer:             dcl.Bool(obj["data_logs_viewer"].(bool)),
-		ServiceAccessApprover:      dcl.Bool(obj["service_access_approver"].(bool)),
+		AccessTransparencyLogsSupportCaseViewer: dcl.Bool(obj["access_transparency_logs_support_case_viewer"].(bool)),
+		AssuredWorkloadsMonitoring:              dcl.Bool(obj["assured_workloads_monitoring"].(bool)),
+		DataLogsViewer:                          dcl.Bool(obj["data_logs_viewer"].(bool)),
+		ServiceAccessApprover:                   dcl.Bool(obj["service_access_approver"].(bool)),
 	}
 }
 
@@ -785,9 +814,10 @@ func flattenAssuredWorkloadsWorkloadPartnerPermissions(obj *WorkloadPartnerPermi
 		return nil
 	}
 	transformed := map[string]interface{}{
-		"assured_workloads_monitoring": obj.AssuredWorkloadsMonitoring,
-		"data_logs_viewer":             obj.DataLogsViewer,
-		"service_access_approver":      obj.ServiceAccessApprover,
+		"access_transparency_logs_support_case_viewer": obj.AccessTransparencyLogsSupportCaseViewer,
+		"assured_workloads_monitoring":                 obj.AssuredWorkloadsMonitoring,
+		"data_logs_viewer":                             obj.DataLogsViewer,
+		"service_access_approver":                      obj.ServiceAccessApprover,
 	}
 
 	return []interface{}{transformed}
@@ -884,8 +914,10 @@ func flattenAssuredWorkloadsWorkloadComplianceStatus(obj *WorkloadComplianceStat
 		return nil
 	}
 	transformed := map[string]interface{}{
-		"acknowledged_violation_count": obj.AcknowledgedViolationCount,
-		"active_violation_count":       obj.ActiveViolationCount,
+		"acknowledged_resource_violation_count": obj.AcknowledgedResourceViolationCount,
+		"acknowledged_violation_count":          obj.AcknowledgedViolationCount,
+		"active_resource_violation_count":       obj.ActiveResourceViolationCount,
+		"active_violation_count":                obj.ActiveViolationCount,
 	}
 
 	return []interface{}{transformed}

@@ -179,7 +179,7 @@ Please refer to the field `effective_labels` for all of the labels present on th
   
 * `partner_permissions` -
   (Optional)
-  Optional. Permissions granted to the AW Partner SA account for the customer workload
+  Optional. Permissions granted to the AW Partner SA account for the customer workload. Structure is [documented below](#nested_partner_permissions).
   
 * `partner_services_billing_account` -
   (Optional)
@@ -220,7 +220,11 @@ The `kms_settings` block supports:
   (Required)
   Required. Input only. Immutable. will be advanced by this period when the Key Management Service automatically rotates a key. Must be at least 24 hours and at most 876,000 hours.
     
-The `partner_permissions` block supports:
+<a name="nested_partner_permissions"></a>The `partner_permissions` block supports:
+    
+* `access_transparency_logs_support_case_viewer` -
+  (Optional)
+  Optional. Allow partner to view support case details for an AXT log.
     
 * `assured_workloads_monitoring` -
   (Optional)
@@ -262,6 +266,7 @@ In addition to the arguments listed above, the following computed attributes are
 
 * `compliance_status` -
   Output only. Count of active Violations in the Workload.
+  Structure is [documented below](#nested_compliance_status).
   
 * `compliant_but_disallowed_services` -
   Output only. Urls for services which are compliant for this Assured Workload, but which are currently disallowed by the ResourceUsageRestriction org policy. Invoke workloads.restrictAllowedResources endpoint to allow your project developers to use these services in their environment.
@@ -281,6 +286,9 @@ In addition to the arguments listed above, the following computed attributes are
 * `name` -
   Output only. The resource name of the workload.
   
+* `resource_monitoring_enabled` -
+  Output only. Indicates whether resource monitoring is enabled for workload or not. It is true when Resource feed is subscribed to AWM topic and AWM Service Agent Role is binded to AW Service Account for resource Assured workload.
+  
 * `resources` -
   Output only. The resources associated with this workload. These resources will be created when creating the workload. If any of the projects already exist, the workload creation will fail. Always read only.
   
@@ -289,6 +297,20 @@ In addition to the arguments listed above, the following computed attributes are
   
 * `terraform_labels` -
   The combination of labels configured directly on the resource and default labels configured on the provider.
+
+<a name="nested_compliance_status"></a>The `compliance_status` block contains:
+
+* `acknowledged_resource_violation_count` -
+  Number of current resource violations which are acknowledged.
+
+* `acknowledged_violation_count` -
+  Number of current orgPolicy violations which are acknowledged.
+
+* `active_resource_violation_count` -
+  Number of current resource violations which are not acknowledged.
+
+* `active_violation_count` -
+  Number of current orgPolicy violations which are not acknowledged.
   
 ## Timeouts
 

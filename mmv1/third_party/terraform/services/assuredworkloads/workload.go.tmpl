@@ -32,6 +32,7 @@ type Workload struct {
 	PartnerPermissions             *WorkloadPartnerPermissions      `json:"partnerPermissions"`
 	WorkloadOptions                *WorkloadWorkloadOptions         `json:"workloadOptions"`
 	EkmProvisioningResponse        *WorkloadEkmProvisioningResponse `json:"ekmProvisioningResponse"`
+	ResourceMonitoringEnabled      *bool                            `json:"resourceMonitoringEnabled"`
 	ViolationNotificationsEnabled  *bool                            `json:"violationNotificationsEnabled"`
 	Organization                   *string                          `json:"organization"`
 	Location                       *string                          `json:"location"`
@@ -538,9 +539,11 @@ func (r *WorkloadSaaEnrollmentResponse) HashCode() string {
 }
 
 type WorkloadComplianceStatus struct {
-	empty                      bool    `json:"-"`
-	ActiveViolationCount       []int64 `json:"activeViolationCount"`
-	AcknowledgedViolationCount []int64 `json:"acknowledgedViolationCount"`
+	empty                              bool    `json:"-"`
+	ActiveViolationCount               []int64 `json:"activeViolationCount"`
+	AcknowledgedViolationCount         []int64 `json:"acknowledgedViolationCount"`
+	ActiveResourceViolationCount       *int64  `json:"activeResourceViolationCount"`
+	AcknowledgedResourceViolationCount *int64  `json:"acknowledgedResourceViolationCount"`
 }
 
 type jsonWorkloadComplianceStatus WorkloadComplianceStatus
@@ -561,6 +564,10 @@ func (r *WorkloadComplianceStatus) UnmarshalJSON(data []byte) error {
 		r.ActiveViolationCount = res.ActiveViolationCount
 
 		r.AcknowledgedViolationCount = res.AcknowledgedViolationCount
+
+		r.ActiveResourceViolationCount = res.ActiveResourceViolationCount
+
+		r.AcknowledgedResourceViolationCount = res.AcknowledgedResourceViolationCount
 
 	}
 	return nil
@@ -587,10 +594,11 @@ func (r *WorkloadComplianceStatus) HashCode() string {
 }
 
 type WorkloadPartnerPermissions struct {
-	empty                      bool  `json:"-"`
-	DataLogsViewer             *bool `json:"dataLogsViewer"`
-	ServiceAccessApprover      *bool `json:"serviceAccessApprover"`
-	AssuredWorkloadsMonitoring *bool `json:"assuredWorkloadsMonitoring"`
+	empty                                   bool  `json:"-"`
+	DataLogsViewer                          *bool `json:"dataLogsViewer"`
+	ServiceAccessApprover                   *bool `json:"serviceAccessApprover"`
+	AssuredWorkloadsMonitoring              *bool `json:"assuredWorkloadsMonitoring"`
+	AccessTransparencyLogsSupportCaseViewer *bool `json:"accessTransparencyLogsSupportCaseViewer"`
 }
 
 type jsonWorkloadPartnerPermissions WorkloadPartnerPermissions
@@ -613,6 +621,8 @@ func (r *WorkloadPartnerPermissions) UnmarshalJSON(data []byte) error {
 		r.ServiceAccessApprover = res.ServiceAccessApprover
 
 		r.AssuredWorkloadsMonitoring = res.AssuredWorkloadsMonitoring
+
+		r.AccessTransparencyLogsSupportCaseViewer = res.AccessTransparencyLogsSupportCaseViewer
 
 	}
 	return nil
@@ -776,6 +786,7 @@ func (r *Workload) ID() (string, error) {
 		"partner_permissions":               dcl.ValueOrEmptyString(nr.PartnerPermissions),
 		"workload_options":                  dcl.ValueOrEmptyString(nr.WorkloadOptions),
 		"ekm_provisioning_response":         dcl.ValueOrEmptyString(nr.EkmProvisioningResponse),
+		"resource_monitoring_enabled":       dcl.ValueOrEmptyString(nr.ResourceMonitoringEnabled),
 		"violation_notifications_enabled":   dcl.ValueOrEmptyString(nr.ViolationNotificationsEnabled),
 		"organization":                      dcl.ValueOrEmptyString(nr.Organization),
 		"location":                          dcl.ValueOrEmptyString(nr.Location),

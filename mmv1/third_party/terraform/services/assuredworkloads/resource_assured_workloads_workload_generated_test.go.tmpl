@@ -52,6 +52,7 @@ func TestAccAssuredWorkloadsWorkload_SovereignControlsWorkload(t *testing.T) {
 		},
 	})
 }
+{{- end }}
 func TestAccAssuredWorkloadsWorkload_SplitBillingPartnerWorkload(t *testing.T) {
 	t.Parallel()
 
@@ -64,7 +65,7 @@ func TestAccAssuredWorkloadsWorkload_SplitBillingPartnerWorkload(t *testing.T) {
 	acctest.VcrTest(t, resource.TestCase{
 		PreCheck: func() { acctest.AccTestPreCheck(t) },
 
-		ProtoV5ProviderFactories: acctest.ProtoV5ProviderBetaFactories(t),
+		ProtoV5ProviderFactories: acctest.ProtoV5ProviderFactories(t),
 		CheckDestroy:             testAccCheckAssuredWorkloadsWorkloadDestroyProducer(t),
 		Steps: []resource.TestStep{
 			{
@@ -76,10 +77,15 @@ func TestAccAssuredWorkloadsWorkload_SplitBillingPartnerWorkload(t *testing.T) {
 				ImportStateVerify:       true,
 				ImportStateVerifyIgnore: []string{"billing_account", "kms_settings", "resource_settings", "workload_options", "provisioned_resources_parent", "partner_services_billing_account", "labels", "terraform_labels"},
 			},
+			{
+				Config: testAccAssuredWorkloadsWorkload_SplitBillingPartnerWorkloadUpdate0(context),
+			},
+			{
+				Config: testAccAssuredWorkloadsWorkload_SplitBillingPartnerWorkloadUpdate1(context),
+			},
 		},
 	})
 }
-{{- end }}
 func TestAccAssuredWorkloadsWorkload_BasicHandWritten(t *testing.T) {
 	t.Parallel()
 
@@ -204,9 +210,94 @@ resource "google_assured_workloads_workload" "primary" {
 }
 
 `, context)
+{{- end }}
 }
 
 func testAccAssuredWorkloadsWorkload_SplitBillingPartnerWorkload(context map[string]interface{}) string {
+	return acctest.Nprintf(`
+resource "google_assured_workloads_workload" "primary" {
+  compliance_regime = "ASSURED_WORKLOADS_FOR_PARTNERS"
+  display_name      = "tf-test-display%{random_suffix}"
+  location          = "europe-west8"
+  organization      = "%{org_id}"
+  billing_account   = "billingAccounts/%{billing_acct}"
+  partner           = "SOVEREIGN_CONTROLS_BY_PSN"
+
+  partner_permissions {
+    access_transparency_logs_support_case_viewer = true
+    assured_workloads_monitoring                 = true
+    data_logs_viewer                             = true
+    service_access_approver                      = true
+  }
+
+  partner_services_billing_account = "billingAccounts/01BF3F-2C6DE5-30C607"
+
+  resource_settings {
+    resource_type = "CONSUMER_FOLDER"
+  }
+
+  resource_settings {
+    resource_type = "ENCRYPTION_KEYS_PROJECT"
+  }
+
+  resource_settings {
+    resource_id   = "tf-test-ring%{random_suffix}"
+    resource_type = "KEYRING"
+  }
+
+  violation_notifications_enabled = true
+
+  labels = {
+    label-one = "value-one"
+  }
+}
+
+`, context)
+}
+
+func testAccAssuredWorkloadsWorkload_SplitBillingPartnerWorkloadUpdate0(context map[string]interface{}) string {
+	return acctest.Nprintf(`
+resource "google_assured_workloads_workload" "primary" {
+  compliance_regime = "ASSURED_WORKLOADS_FOR_PARTNERS"
+  display_name      = "tf-test-display%{random_suffix}"
+  location          = "europe-west8"
+  organization      = "%{org_id}"
+  billing_account   = "billingAccounts/%{billing_acct}"
+  partner           = "SOVEREIGN_CONTROLS_BY_PSN"
+
+  partner_permissions {
+    access_transparency_logs_support_case_viewer = false
+    assured_workloads_monitoring                 = true
+    data_logs_viewer                             = true
+    service_access_approver                      = true
+  }
+
+  partner_services_billing_account = "billingAccounts/01BF3F-2C6DE5-30C607"
+
+  resource_settings {
+    resource_type = "CONSUMER_FOLDER"
+  }
+
+  resource_settings {
+    resource_type = "ENCRYPTION_KEYS_PROJECT"
+  }
+
+  resource_settings {
+    resource_id   = "tf-test-ring%{random_suffix}"
+    resource_type = "KEYRING"
+  }
+
+  violation_notifications_enabled = true
+
+  labels = {
+    label-one = "value-one"
+  }
+}
+
+`, context)
+}
+
+func testAccAssuredWorkloadsWorkload_SplitBillingPartnerWorkloadUpdate1(context map[string]interface{}) string {
 	return acctest.Nprintf(`
 resource "google_assured_workloads_workload" "primary" {
   compliance_regime = "ASSURED_WORKLOADS_FOR_PARTNERS"
@@ -242,11 +333,9 @@ resource "google_assured_workloads_workload" "primary" {
   labels = {
     label-one = "value-one"
   }
-  provider          = google-beta
 }
 
 `, context)
-{{- end }}
 }
 
 func testAccAssuredWorkloadsWorkload_BasicHandWritten(context map[string]interface{}) string {
