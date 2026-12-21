@@ -111,16 +111,5 @@ resource "google_app_engine_flexible_app_version" "{{$.PrimaryResourceId}}" {
     subnetwork = google_compute_subnetwork.subnetwork.name
   }
 
-  handlers {
-    url_regex        = "/_ah/spi/.*"
-    security_level   = "SECURE_OPTIONAL"
-    login            = "LOGIN_OPTIONAL"
-    auth_fail_action = "AUTH_FAIL_ACTION_REDIRECT"
-
-    script {
-      script_path = "auto"
-    }
-  }
-
   delete_service_on_destroy = true
 }

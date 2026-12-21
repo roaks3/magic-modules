@@ -83,17 +83,6 @@ resource "google_app_engine_standard_app_version" "{{$.PrimaryResourceId}}" {
     shell = "gunicorn -b :$PORT main:app"
   }
 
-  handlers {
-    url_regex        = "/_ah/spi/.*"
-    security_level   = "SECURE_OPTIONAL"
-    login            = "LOGIN_OPTIONAL"
-    auth_fail_action = "AUTH_FAIL_ACTION_REDIRECT"
-
-    script {
-      script_path = "auto"
-    }
-  }
-
   delete_service_on_destroy = true
   service_account           = google_service_account.service_account.email
 
