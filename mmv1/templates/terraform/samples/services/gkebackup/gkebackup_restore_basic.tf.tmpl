@@ -1,0 +1,21 @@
+resource "google_gke_backup_restore_plan" "basic" {
+  name        = "{{index $.ResourceIdVars "restore_plan_name"}}"
+  location    = "us-east1"
+  backup_plan = "{{index $.ResourceIdVars "backup_plan"}}"
+  cluster     = "{{index $.ResourceIdVars "cluster"}}"
+  restore_config {
+    all_namespaces                   = true
+    namespaced_resource_restore_mode = "MERGE_SKIP_ON_CONFLICT"
+    volume_data_restore_policy       = "NO_VOLUME_DATA_RESTORATION"
+    cluster_resource_restore_scope {
+      no_group_kinds = true
+    }
+  }
+}
+
+resource "google_gke_backup_restore" "{{$.PrimaryResourceId}}" {
+  name         = "{{index $.ResourceIdVars "restore_name"}}"
+  location     = "us-east1"
+  restore_plan = google_gke_backup_restore_plan.basic.name
+  backup       = "{{index $.ResourceIdVars "backup"}}"
+}

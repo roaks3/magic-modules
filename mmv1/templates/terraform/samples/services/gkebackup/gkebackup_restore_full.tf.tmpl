@@ -1,0 +1,60 @@
+resource "google_gke_backup_restore_plan" "full" {
+  name        = "{{index $.ResourceIdVars "restore_plan_name"}}"
+  location    = "us-east1"
+  backup_plan = "{{index $.ResourceIdVars "backup_plan"}}"
+  cluster     = "{{index $.ResourceIdVars "cluster"}}"
+  restore_config {
+    all_namespaces                   = true
+    namespaced_resource_restore_mode = "MERGE_SKIP_ON_CONFLICT"
+    volume_data_restore_policy       = "NO_VOLUME_DATA_RESTORATION"
+    cluster_resource_restore_scope {
+      no_group_kinds = true
+    }
+  }
+}
+
+resource "google_gke_backup_restore" "{{$.PrimaryResourceId}}" {
+  name         = "{{index $.ResourceIdVars "restore_name"}}"
+  location     = "us-east1"
+  restore_plan = google_gke_backup_restore_plan.full.name
+  backup       = "{{index $.ResourceIdVars "backup"}}"
+  description  = "{{index $.Vars "description"}}"
+  labels = {
+    env = "{{index $.Vars "env_label"}}"
+  }
+
+  filter {
+    inclusion_filters {
+      group_kind {
+        resource_group = "apps"
+        resource_kind  = "Deployment"
+      }
+      name      = "my-app"
+      namespace = "default"
+      labels = {
+        app = "web"
+      }
+    }
+    exclusion_filters {
+      group_kind {
+        resource_group = "batch"
+        resource_kind  = "Job"
+      }
+      name      = "temp-job"
+      namespace = "default"
+      labels = {
+        env = "temp"
+      }
+    }
+  }
+
+  volume_data_restore_policy_overrides {
+    policy = "NO_VOLUME_DATA_RESTORATION"
+    selected_pvcs {
+      namespaced_names {
+        namespace = "default"
+        name      = "my-pvc"
+      }
+    }
+  }
+}

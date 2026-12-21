@@ -1,0 +1,28 @@
+// On clusters running GKE 1.33 or later, the API appends exclusion filters for
+// the networking.k8s.io ServiceCIDR and IPAddress kinds to every Restore.
+// Remove them from the response unless they were configured.
+filter, ok := res["filter"].(map[string]interface{})
+if !ok {
+	return res, nil
+}
+exclusionFilters, _ := filter["exclusionFilters"].([]interface{})
+added := []interface{}{
+	map[string]interface{}{"groupKind": map[string]interface{}{"resourceGroup": "networking.k8s.io", "resourceKind": "ServiceCIDR"}},
+	map[string]interface{}{"groupKind": map[string]interface{}{"resourceGroup": "networking.k8s.io", "resourceKind": "IPAddress"}},
+}
+n := len(exclusionFilters) - len(added)
+if n < 0 || !reflect.DeepEqual(exclusionFilters[n:], added) {
+	return res, nil
+}
+if configured := d.Get("filter.0.exclusion_filters").([]interface{}); len(configured) > 0 && len(configured) != n {
+	return res, nil
+}
+if n == 0 {
+	delete(filter, "exclusionFilters")
+} else {
+	filter["exclusionFilters"] = exclusionFilters[:n]
+}
+if len(filter) == 0 {
+	delete(res, "filter")
+}
+return res, nil

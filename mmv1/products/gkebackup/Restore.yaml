@@ -1,0 +1,729 @@
+# Copyright 2026 Google Inc.
+# Licensed under the Apache License, Version 2.0 (the "License");
+# you may not use this file except in compliance with the License.
+# You may obtain a copy of the License at
+#
+#     http://www.apache.org/licenses/LICENSE-2.0
+#
+# Unless required by applicable law or agreed to in writing, software
+# distributed under the License is distributed on an "AS IS" BASIS,
+# WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+# See the License for the specific language governing permissions and
+# limitations under the License.
+
+---
+name: Restore
+description: |
+  Represents both a request to Restore some portion of a Backup into
+  a target GKE cluster and a record of the restore operation itself.
+references:
+  guides:
+    Official Documentation: https://cloud.google.com/kubernetes-engine/docs/add-on/backup-for-gke
+  api: https://cloud.google.com/kubernetes-engine/docs/add-on/backup-for-gke/reference/rest/v1/projects.locations.restorePlans.restores
+base_url: projects/{{project}}/locations/{{location}}/restorePlans/{{restore_plan}}/restores
+create_url: projects/{{project}}/locations/{{location}}/restorePlans/{{restore_plan}}/restores?restoreId={{name}}
+# force=true also deletes the Restore's VolumeRestores.
+delete_url: projects/{{project}}/locations/{{location}}/restorePlans/{{restore_plan}}/restores/{{name}}?force=true
+update_mask: true
+update_verb: PATCH
+timeouts:
+  insert_minutes: 20
+  update_minutes: 20
+  delete_minutes: 20
+async:
+  type: OpAsync
+  operation:
+    base_url: '{{op_id}}'
+  actions: [create, delete, update]
+  result:
+    resource_inside_response: true
+autogen_async: true
+# Restores are listed per restore plan, which the generated sweeper can't do.
+exclude_sweeper: true
+custom_code:
+  decoder: templates/terraform/decoders/gkebackup_restore.go.tmpl
+samples:
+  - name: gkebackup_restore_basic
+    primary_resource_id: basic
+    resource_id_vars:
+      restore_plan_name: basic-restore-plan
+      restore_name: basic-restore
+      cluster: projects/my-project-name/locations/us-east1/clusters/my-cluster
+      backup_plan: projects/my-project-name/locations/us-east1/backupPlans/my-backup-plan
+      backup: projects/my-project-name/locations/us-east1/backupPlans/my-backup-plan/backups/my-backup
+    test_vars_overrides:
+      cluster: container.BootstrapSharedGKECluster(t, "gkebackup")
+      backup_plan: gkebackup.BootstrapSharedGKEBackupPlan(t, "gkebackup")
+      backup: gkebackup.BootstrapSharedGKEBackup(t, "gkebackup")
+    # The restore keeps running after the create operation returns, so these
+    # fields can change between apply and import.
+    ignore_read_extra:
+      - complete_time
+      - etag
+      - resources_excluded_count
+      - resources_failed_count
+      - resources_restored_count
+      - state
+      - state_reason
+      - troubleshooting_info
+      - update_time
+      - volumes_restored_count
+  - name: gkebackup_restore_full
+    primary_resource_id: full
+    resource_id_vars:
+      restore_plan_name: full-restore-plan
+      restore_name: full-restore
+      cluster: projects/my-project-name/locations/us-east1/clusters/my-cluster
+      backup_plan: projects/my-project-name/locations/us-east1/backupPlans/my-backup-plan
+      backup: projects/my-project-name/locations/us-east1/backupPlans/my-backup-plan/backups/my-backup
+    test_vars_overrides:
+      cluster: container.BootstrapSharedGKECluster(t, "gkebackup")
+      backup_plan: gkebackup.BootstrapSharedGKEBackupPlan(t, "gkebackup")
+      backup: gkebackup.BootstrapSharedGKEBackup(t, "gkebackup")
+    # The restore keeps running after the create operation returns, so these
+    # fields can change between apply and import.
+    ignore_read_extra:
+      - complete_time
+      - etag
+      - resources_excluded_count
+      - resources_failed_count
+      - resources_restored_count
+      - state
+      - state_reason
+      - troubleshooting_info
+      - update_time
+      - volumes_restored_count
+    steps:
+      - vars:
+          description: Initial restore description
+          env_label: test
+      - vars:
+          description: Updated restore description
+          env_label: updated
+      # Unsets description and labels, and adds restores whose filters leave
+      # out each optional filter field (filter fields can't be updated).
+      - name: gkebackup_restore_full_unset
+parameters:
+  - name: location
+    type: String
+    description: |
+      The region of the Restore.
+    url_param_only: true
+    required: true
+    immutable: true
+  - name: restorePlan
+    type: String
+    description: |
+      The short name of the RestorePlan within which to create the Restore.
+    url_param_only: true
+    required: true
+    immutable: true
+properties:
+  - name: name
+    type: String
+    description: |
+      The short name of the Restore.
+    required: true
+    immutable: true
+    custom_flatten: templates/terraform/custom_flatten/name_from_self_link.tmpl
+    custom_expand: templates/terraform/custom_expand/shortname_to_url.go.tmpl
+  - name: uid
+    type: String
+    description: |
+      Server generated global unique identifier of UUID format.
+    output: true
+  - name: createTime
+    type: Time
+    description: |
+      The timestamp when this Restore resource was created.
+    output: true
+  - name: updateTime
+    type: Time
+    description: |
+      The timestamp when this Restore resource was last updated.
+    output: true
+  - name: description
+    type: String
+    description: |
+      User specified descriptive string for this Restore.
+  - name: backup
+    type: String
+    description: |
+      A reference to the Backup used as the source from which this Restore
+      will restore. This Backup must be a sub-resource of the RestorePlan's
+      `backup_plan`. Format: `projects/*/locations/*/backupPlans/*/backups/*`.
+    required: true
+    immutable: true
+  - name: cluster
+    type: String
+    description: |
+      The target cluster into which this Restore will restore data.
+      Inherited from the parent RestorePlan's `cluster` value.
+    output: true
+  - name: restoreConfig
+    type: NestedObject
+    description: |
+      Configuration of the Restore. Inherited from the parent RestorePlan's
+      `restore_config` value.
+    output: true
+    properties:
+      - name: volumeDataRestorePolicy
+        type: String
+        description: |
+          Specifies the mechanism to be used to restore volume data.
+        output: true
+      - name: clusterResourceConflictPolicy
+        type: String
+        description: |
+          Defines the behavior for handling the situation where cluster-scoped
+          resources being restored already exist in the target cluster.
+        output: true
+      - name: namespacedResourceRestoreMode
+        type: String
+        description: |
+          Defines the behavior for handling the situation where sets of
+          namespaced resources being restored already exist in the target cluster.
+        output: true
+      - name: clusterResourceRestoreScope
+        type: NestedObject
+        description: |
+          Identifies the cluster-scoped resources to restore from the Backup.
+        output: true
+        properties:
+          - name: selectedGroupKinds
+            type: Array
+            description: |
+              A list of cluster-scoped resource group kinds to restore from the
+              backup.
+            output: true
+            item_type:
+              type: NestedObject
+              properties:
+                - name: resourceGroup
+                  type: String
+                  description: |
+                    API Group string of a Kubernetes resource.
+                  output: true
+                - name: resourceKind
+                  type: String
+                  description: |
+                    Kind of a Kubernetes resource.
+                  output: true
+          - name: excludedGroupKinds
+            type: Array
+            description: |
+              A list of cluster-scoped resource group kinds to NOT restore from
+              the backup.
+            output: true
+            item_type:
+              type: NestedObject
+              properties:
+                - name: resourceGroup
+                  type: String
+                  description: |
+                    API Group string of a Kubernetes resource.
+                  output: true
+                - name: resourceKind
+                  type: String
+                  description: |
+                    Kind of a Kubernetes resource.
+                  output: true
+          - name: allGroupKinds
+            type: Boolean
+            description: |
+              If true, all valid cluster-scoped resources will be restored.
+            output: true
+          - name: noGroupKinds
+            type: Boolean
+            description: |
+              If true, no cluster-scoped resources will be restored.
+            output: true
+      - name: allNamespaces
+        type: Boolean
+        description: |
+          If true, all namespaced resources in the Backup are restored.
+        output: true
+      - name: selectedNamespaces
+        type: NestedObject
+        description: |
+          A list of selected namespaces to restore from the Backup.
+        output: true
+        properties:
+          - name: namespaces
+            type: Array
+            description: |
+              A list of Kubernetes Namespaces.
+            output: true
+            item_type:
+              type: String
+      - name: selectedApplications
+        type: NestedObject
+        description: |
+          A list of selected ProtectedApplications to restore.
+        output: true
+        properties:
+          - name: namespacedNames
+            type: Array
+            description: |
+              A list of namespaced Kubernetes resources.
+            output: true
+            item_type:
+              type: NestedObject
+              properties:
+                - name: namespace
+                  type: String
+                  description: |
+                    The namespace of a Kubernetes Resource.
+                  output: true
+                - name: name
+                  type: String
+                  description: |
+                    The name of a Kubernetes Resource.
+                  output: true
+      - name: noNamespaces
+        type: Boolean
+        description: |
+          If true, no namespaced resources are restored.
+        output: true
+      - name: excludedNamespaces
+        type: NestedObject
+        description: |
+          A list of selected namespaces excluded from restoration.
+        output: true
+        properties:
+          - name: namespaces
+            type: Array
+            description: |
+              A list of Kubernetes Namespaces.
+            output: true
+            item_type:
+              type: String
+      - name: substitutionRules
+        type: Array
+        description: |
+          A list of transformation rules to be applied against Kubernetes
+          resources as they are selected for restoration from a Backup.
+        output: true
+        item_type:
+          type: NestedObject
+          properties:
+            - name: targetNamespaces
+              type: Array
+              description: |
+                Any resource subject to substitution must be contained within one
+                of the listed Kubernetes Namespaces in the Backup.
+              output: true
+              item_type:
+                type: String
+            - name: targetGroupKinds
+              type: Array
+              description: |
+                Any resource subject to substitution must belong to one of the
+                listed types.
+              output: true
+              item_type:
+                type: NestedObject
+                properties:
+                  - name: resourceGroup
+                    type: String
+                    description: |
+                      API Group string of a Kubernetes resource.
+                    output: true
+                  - name: resourceKind
+                    type: String
+                    description: |
+                      Kind of a Kubernetes resource.
+                    output: true
+            - name: targetJsonPath
+              type: String
+              description: |
+                A JSONPath expression that matches specific fields of candidate
+                resources.
+              output: true
+            - name: originalValuePattern
+              type: String
+              description: |
+                A regular expression that is compared against the fields matched
+                by the `target_json_path` expression.
+              output: true
+            - name: newValue
+              type: String
+              description: |
+                The new value to set for any fields that pass the filtering and
+                selection criteria.
+              output: true
+      - name: transformationRules
+        type: Array
+        description: |
+          A list of transformation rules to be applied against Kubernetes
+          resources as they are selected for restoration from a Backup.
+        output: true
+        item_type:
+          type: NestedObject
+          properties:
+            - name: description
+              type: String
+              description: |
+                The description of the transformation rule.
+              output: true
+            - name: resourceFilter
+              type: NestedObject
+              description: |
+                Specifies which resources in the Backup are acted upon by the
+                transformation rule actions.
+              output: true
+              properties:
+                - name: namespaces
+                  type: Array
+                  description: |
+                    Any resource subject to transformation must be contained within
+                    one of the listed Kubernetes Namespaces in the Backup.
+                  output: true
+                  item_type:
+                    type: String
+                - name: groupKinds
+                  type: Array
+                  description: |
+                    Any resource subject to transformation must belong to one of
+                    the listed types.
+                  output: true
+                  item_type:
+                    type: NestedObject
+                    properties:
+                      - name: resourceGroup
+                        type: String
+                        description: |
+                          API Group string of a Kubernetes resource.
+                        output: true
+                      - name: resourceKind
+                        type: String
+                        description: |
+                          Kind of a Kubernetes resource.
+                        output: true
+                - name: jsonPath
+                  type: String
+                  description: |
+                    A JSONPath expression that matches specific fields of candidate
+                    resources.
+                  output: true
+            - name: fieldActions
+              type: Array
+              description: |
+                A list of transformation rule actions to take against candidate
+                resources.
+              output: true
+              item_type:
+                type: NestedObject
+                properties:
+                  - name: op
+                    type: String
+                    description: |
+                      The operation to perform.
+                    output: true
+                  - name: fromPath
+                    type: String
+                    description: |
+                      A JSON Pointer that references the location in the target
+                      document to move the value from.
+                    output: true
+                  - name: path
+                    type: String
+                    description: |
+                      A JSON Pointer that references a location within the target
+                      document where the operation is performed.
+                    output: true
+                  - name: value
+                    type: String
+                    description: |
+                      The value to use for the transformation.
+                    output: true
+      - name: volumeDataRestorePolicyBindings
+        type: Array
+        description: |
+          A table that binds volumes by their scope to a restore policy.
+        output: true
+        item_type:
+          type: NestedObject
+          properties:
+            - name: policy
+              type: String
+              description: |
+                The mechanism to be used to restore this volume data.
+              output: true
+            - name: volumeType
+              type: String
+              description: |
+                The volume type, as determined by the PVC's bound PV, to apply
+                the policy to.
+              output: true
+      - name: restoreOrder
+        type: NestedObject
+        description: |
+          Custom ordering to use on the Restore.
+        output: true
+        properties:
+          - name: groupKindDependencies
+            type: Array
+            description: |
+              A list of group kind dependency pairs used to generate a group kind
+              restore order.
+            output: true
+            item_type:
+              type: NestedObject
+              properties:
+                - name: satisfying
+                  type: NestedObject
+                  description: |
+                    The group kind that must be restored first to satisfy the
+                    dependency.
+                  output: true
+                  properties:
+                    - name: resourceGroup
+                      type: String
+                      description: |
+                        API Group of a Kubernetes resource.
+                      output: true
+                    - name: resourceKind
+                      type: String
+                      description: |
+                        Kind of a Kubernetes resource.
+                      output: true
+                - name: requiring
+                  type: NestedObject
+                  description: |
+                    The group kind that requires the satisfying group kind to be
+                    restored first.
+                  output: true
+                  properties:
+                    - name: resourceGroup
+                      type: String
+                      description: |
+                        API Group of a Kubernetes resource.
+                      output: true
+                    - name: resourceKind
+                      type: String
+                      description: |
+                        Kind of a Kubernetes resource.
+                      output: true
+  - name: labels
+    type: KeyValueLabels
+    description: |
+      A set of custom labels supplied by the user.
+  - name: state
+    type: String
+    description: |
+      The current state of the Restore.
+      Possible values: `STATE_UNSPECIFIED`, `CREATING`, `IN_PROGRESS`,
+      `SUCCEEDED`, `FAILED`, `DELETING`, `VALIDATING`.
+    output: true
+  - name: stateReason
+    type: String
+    description: |
+      Human-readable description of why the Restore is in its current state.
+    output: true
+  - name: troubleshootingInfo
+    type: NestedObject
+    description: |
+      Information about the troubleshooting steps which will provide debugging
+      information to the end users.
+    output: true
+    properties:
+      - name: stateReasonCode
+        type: String
+        description: |
+          Unique code for each backup/restore operation failure message which
+          helps the user identify the failure.
+        output: true
+      - name: stateReasonUri
+        type: String
+        description: |
+          URL for the troubleshooting doc which will help the user fix the
+          failing backup/restore operation.
+        output: true
+  - name: completeTime
+    type: Time
+    description: |
+      Timestamp of when the restore operation completed.
+    output: true
+  - name: resourcesRestoredCount
+    type: Integer
+    description: |
+      Number of resources restored during the restore execution.
+    output: true
+  - name: resourcesExcludedCount
+    type: Integer
+    description: |
+      Number of resources excluded during the restore execution.
+    output: true
+  - name: resourcesFailedCount
+    type: Integer
+    description: |
+      Number of resources that failed to be restored during the restore
+      execution.
+    output: true
+  - name: volumesRestoredCount
+    type: Integer
+    description: |
+      Number of volumes restored during the restore execution.
+    output: true
+  - name: etag
+    type: String
+    description: |
+      `etag` is used for optimistic concurrency control as a way to help
+      prevent simultaneous updates of a Restore from overwriting each other.
+    output: true
+  - name: filter
+    type: NestedObject
+    description: |
+      Filters resources for the Restore. If not specified, the scope of the
+      Restore remains the same as defined in the RestorePlan. If specified and
+      no resources match the `inclusion_filters`, or the `exclusion_filters`
+      exclude everything, nothing is restored. This filter can only be
+      specified if the RestorePlan's `namespaced_resource_restore_mode` is
+      `MERGE_SKIP_ON_CONFLICT`, `MERGE_REPLACE_VOLUME_ON_CONFLICT`, or
+      `MERGE_REPLACE_ON_CONFLICT`.
+    immutable: true
+    properties:
+      - name: inclusionFilters
+        type: Array
+        description: |
+          Selects resources for restoration. If specified, only resources that
+          match at least one of these selectors are restored.
+        immutable: true
+        item_type:
+          type: NestedObject
+          properties:
+            - name: groupKind
+              type: NestedObject
+              description: |
+                Selects resources by their Kubernetes GroupKind.
+              immutable: true
+              properties:
+                - name: resourceGroup
+                  type: String
+                  description: |
+                    API Group of a Kubernetes resource, for example `apps` or
+                    `storage.k8s.io`. Omit it for the core group.
+                  immutable: true
+                - name: resourceKind
+                  type: String
+                  description: |
+                    Kind of a Kubernetes resource, for example `Deployment` or
+                    `ConfigMap`.
+                  required: true
+                  immutable: true
+            - name: name
+              type: String
+              description: |
+                Selects resources by their name.
+              immutable: true
+            - name: namespace
+              type: String
+              description: |
+                Selects resources by their namespace. This only applies to
+                namespaced resources.
+              immutable: true
+            - name: labels
+              type: KeyValuePairs
+              description: |
+                Selects resources that have all of these Kubernetes labels with
+                matching values.
+              immutable: true
+      - name: exclusionFilters
+        type: Array
+        description: |
+          Excludes resources from restoration. A resource that matches any of
+          these selectors isn't restored, even if it matches
+          `inclusion_filters`.
+
+          On clusters running GKE 1.33 or later, the API also adds exclusion
+          filters for the `networking.k8s.io` `ServiceCIDR` and `IPAddress`
+          kinds to every Restore. They aren't shown in this field unless you
+          configure them.
+        immutable: true
+        item_type:
+          type: NestedObject
+          properties:
+            - name: groupKind
+              type: NestedObject
+              description: |
+                Selects resources by their Kubernetes GroupKind.
+              immutable: true
+              properties:
+                - name: resourceGroup
+                  type: String
+                  description: |
+                    API Group of a Kubernetes resource, for example `apps` or
+                    `storage.k8s.io`. Omit it for the core group.
+                  immutable: true
+                - name: resourceKind
+                  type: String
+                  description: |
+                    Kind of a Kubernetes resource, for example `Deployment` or
+                    `ConfigMap`.
+                  required: true
+                  immutable: true
+            - name: name
+              type: String
+              description: |
+                Selects resources by their name.
+              immutable: true
+            - name: namespace
+              type: String
+              description: |
+                Selects resources by their namespace. This only applies to
+                namespaced resources.
+              immutable: true
+            - name: labels
+              type: KeyValuePairs
+              description: |
+                Selects resources that have all of these Kubernetes labels with
+                matching values.
+              immutable: true
+  - name: volumeDataRestorePolicyOverrides
+    type: Array
+    description: |
+      Overrides the RestorePlan's volume data restore policy for the selected
+      volumes.
+    immutable: true
+    item_type:
+      type: NestedObject
+      properties:
+        - name: policy
+          type: Enum
+          description: |
+            The volume data restore policy to apply to the selected volumes.
+          required: true
+          immutable: true
+          enum_values:
+            - RESTORE_VOLUME_DATA_FROM_BACKUP
+            - REUSE_VOLUME_HANDLE_FROM_BACKUP
+            - NO_VOLUME_DATA_RESTORATION
+        - name: selectedPvcs
+          type: NestedObject
+          description: |
+            The PersistentVolumeClaims to apply the policy to.
+          required: true
+          immutable: true
+          properties:
+            - name: namespacedNames
+              type: Array
+              description: |
+                A list of namespaced PersistentVolumeClaim names.
+              required: true
+              immutable: true
+              item_type:
+                type: NestedObject
+                properties:
+                  - name: namespace
+                    type: String
+                    description: |
+                      The namespace of the PersistentVolumeClaim.
+                    required: true
+                    immutable: true
+                  - name: name
+                    type: String
+                    description: |
+                      The name of the PersistentVolumeClaim.
+                    required: true
+                    immutable: true
